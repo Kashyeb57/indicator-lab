@@ -4,6 +4,21 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (SATS 3m "bad signal" filter, dev 2019-2023)
+Dataset `research/sats_filter_data.py`: every SATS 3m signal on SPY QQQ IWM MU AMD 2019-2026
+(134,381 signals), 38 features known at the signal (SATS internals, whipsaw density, bar shape,
+VWAP, day context, gap, time of day, volume, 15m/60m/daily trend alignment, SPY alignment).
+Label: 1.5 ATR target before 1 ATR stop within 30 min (1-min path). Base win rate 33-34% (= random).
+Model `research/sats_filter_ml.py`: gradient boosting + logistic regression, walk-forward by year
+(train < Y, test Y, Y = 2020..2023), pooled across symbols.
+- OOS AUC 0.523 (HGB) / 0.522 (LR) — real but weak, stable by year (0.52-0.53) and symbol.
+- Top decile wins 37.6% vs 34.3%; 30-min outcome +0.021 ATR vs -0.005 ATR.
+- Main driver: time of day (later signals better); then gap, volume trend, day range, VWAP side.
+- Option P&L (OOS dev): top 10% = -$5.21/contract/trade vs all = -$5.53 (median of 5 symbols);
+  trades/day 11 -> ~2. Every symbol still negative. **Filter does NOT make SATS profitable.**
+- Holdout 2024+ still untouched. Conclusion: good vs bad SATS signals are mostly only knowable in
+  hindsight with price/volume information.
+
 ## 2026-11-03 — Claude (MU + AMD weekly-option scalps, dev 2019-2023)
 Option model extended: weekly (Friday) expiry, half-spread 1.5% of premium, auto strike spacing;
 random-entry benchmark added (`random_3m`). Data: Alpaca SIP 1-min MU/AMD 2019-01 -> 2026-11.
