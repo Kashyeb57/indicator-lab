@@ -4,6 +4,22 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (live chart app)
+**Done**
+- `app.py`: Streamlit backtest dashboard (backtest / optimize / walk-forward).
+- `live/`: TradingView-style live chart app. FastAPI server (`live/server.py`) + TradingView
+  lightweight-charts v4 frontend (`live/static/index.html`). Polls Yahoo every 5s, timeframes
+  1m–1w (3m and 4h resampled from 1m/1h), indicator lines + BUY/SELL markers from any
+  registered indicator, live signal badge, editable watchlist (saved in browser).
+  Start with `start_live.bat` -> http://localhost:8600
+- Indicators can define `PANE = "lower"` (oscillators drawn in a bottom pane) and an optional
+  `markers(df, **params)` returning rows (time, side, text) for custom labels like "BUY 23".
+
+**Next (live app)**
+- Port Joyeb's indicators so they appear in the dropdown.
+- Feature ideas: alerts (sound / Telegram) on new signals, paper-trading account,
+  faster tick feed (Finnhub/Alpaca websocket), indicator settings panel, drawing tools.
+
 ## 2026-11-03 — Claude (setup)
 **Done**
 - Repo scaffold: data layer (yfinance + local cache), backtest engine (next-bar-open

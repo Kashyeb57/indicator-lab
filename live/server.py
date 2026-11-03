@@ -1,0 +1,98 @@
+"""Live chart server.
+
+Start:  .venv\\Scripts\\python -m uvicorn live.server:app --port 8600
+Then open http://localhost:8600
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from lab.indicators import REGISTRY
+from . import feed
+
+STATIC = Path(__file__).parent / "static"
+app = FastAPI(title="Indicator Lab Live")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+def _t(ts: pd.Timestamp) -> int:
+    # Exchange-local clock time encoded as UTC seconds, so the chart shows market time.
+    return int((ts - pd.Timestamp("1970-01-01")) // pd.Timedelta(seconds=1))
+
+
+def _num(x):
+    return None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), 6)
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/api/indicators")
+def indicators():
+    return [{"name": k, "defaults": v.DEFAULTS, "pane": getattr(v, "PANE", "price")}
+            for k, v in REGISTRY.items()]
+
+
+@app.get("/api/bars")
+def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Query(1500, le=5000)):
+    try:
+        df = feed.bars(symbol.upper(), tf)
+    except Exception as e:
+        raise HTTPException(404, str(e))
+
+    out = {"symbol": symbol.upper(), "tf": tf, "lines": {}, "markers": [], "position": 0}
+    if indicator:
+        ind = REGISTRY.get(indicator)
+        if ind is None:
+            raise HTTPException(404, f"unknown indicator {indicator}")
+        params = dict(ind.DEFAULTS)
+        lines = ind.compute(df, **params)
+        sig = ind.signal(df, **params).fillna(0)
+
+        # Markers: where the signal changes. An indicator may define markers(df, **p)
+        # returning rows (time, side, text) to show its own labels (e.g. a score).
+        if hasattr(ind, "markers"):
+            mk = ind.markers(df, **params)
+            marks = [{"time": _t(r.time), "side": r.side, "text": str(r.text)} for r in mk.itertuples()]
+        else:
+            chg = sig.diff().fillna(sig)
+            marks = []
+            for ts, d in chg[chg != 0].items():
+                new = sig.loc[ts]
+                side = "buy" if d > 0 else "sell"
+                text = "BUY" if new > 0 else ("SELL" if new < 0 else ("EXIT" if d < 0 else "COVER"))
+                marks.append({"time": _t(ts), "side": side, "text": text})
+        out["markers"] = [m for m in marks if m["time"] >= _t(df.index[-limit:][0])]
+        out["position"] = float(sig.iloc[-1])
+        df_tail = df.iloc[-limit:]
+        out["lines"] = {c: [{"time": _t(ts), "value": _num(v)} for ts, v in lines[c].loc[df_tail.index].items()
+                            if _num(v) is not None] for c in lines.columns}
+        out["pane"] = getattr(ind, "PANE", "price")
+
+    df = df.iloc[-limit:]
+    out["bars"] = [{"time": _t(ts), "open": _num(r.open), "high": _num(r.high), "low": _num(r.low),
+                    "close": _num(r.close), "volume": _num(r.volume)} for ts, r in zip(df.index, df.itertuples())]
+    last, prev_close = df["close"].iloc[-1], None
+    try:
+        daily = feed.bars(symbol.upper(), "1d")
+        prev_close = float(daily["close"].iloc[-2])
+    except Exception:
+        pass
+    out["last"] = _num(last)
+    out["change_pct"] = _num(100 * (last / prev_close - 1)) if prev_close else None
+    out["updated"] = pd.Timestamp.now().strftime("%H:%M:%S")
+    return out
+
+
+@app.get("/api/quotes")
+def get_quotes(symbols: str):
+    syms = [s.strip().upper() for s in symbols.split(",") if s.strip()][:40]
+    return feed.quotes(syms)

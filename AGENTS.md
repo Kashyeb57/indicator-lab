@@ -34,6 +34,9 @@ lab/walkforward.py     grid search + walk-forward out-of-sample testing
 lab/indicators/        one file per indicator (DEFAULTS, GRID, compute, signal)
 pine/                  original Pine Script sources (read-only reference)
 run.py                 CLI: backtest / optimize / walkforward
+app.py                 Streamlit backtest dashboard (streamlit run app.py)
+live/                  live chart app: feed.py (data), server.py (FastAPI), static/index.html
+start_live.bat         double-click to start the live app at http://localhost:8600
 tests/                 engine + no-look-ahead tests
 ```
 

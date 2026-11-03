@@ -9,3 +9,5 @@ streamlit.log
 streamlit.err
 pip.log
 pip.err
+live.log
+live.err

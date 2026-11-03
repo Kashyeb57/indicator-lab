@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Indicator Lab — Live</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#131722; --panel:#1e222d; --line:#2a2e39; --text:#d1d4dc; --mute:#787b86;
+          --up:#089981; --down:#f23645; --accent:#2962ff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+              font:13px -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display:grid; grid-template-rows:44px 1fr 26px; grid-template-columns:1fr 290px; height:100vh; }
+  #top { grid-column:1/3; display:flex; align-items:center; gap:6px; padding:0 10px;
+         border-bottom:1px solid var(--line); background:var(--panel); }
+  #sym { width:110px; background:var(--bg); color:var(--text); border:1px solid var(--line);
+         border-radius:4px; padding:6px 8px; font-weight:600; text-transform:uppercase; }
+  .tf { background:none; border:none; color:var(--mute); padding:6px 7px; border-radius:4px; cursor:pointer; font-size:13px; }
+  .tf:hover { background:var(--line); color:var(--text); }
+  .tf.on { background:var(--line); color:var(--text); }
+  select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:5px 6px; }
+  .sep { width:1px; height:22px; background:var(--line); margin:0 4px; }
+  #status { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--mute); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--mute); }
+  .dot.live { background:var(--up); box-shadow:0 0 6px var(--up); }
+  .dot.err { background:var(--down); }
+  #chartwrap { position:relative; }
+  #chart { position:absolute; inset:0; }
+  #legend { position:absolute; left:12px; top:8px; z-index:3; pointer-events:none; line-height:1.6; }
+  #legend .name { font-size:16px; font-weight:600; }
+  #legend .ohlc span { margin-right:10px; }
+  #pos { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:3px; font-weight:600; font-size:12px; }
+  #side { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  #side h3 { margin:0; padding:10px 12px; font-size:13px; display:flex; justify-content:space-between; align-items:center; }
+  #add { display:flex; gap:4px; padding:0 10px 8px; }
+  #add input { flex:1; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:5px 7px; text-transform:uppercase; }
+  #add button, .x { background:var(--line); color:var(--text); border:none; border-radius:4px; cursor:pointer; }
+  #add button { padding:0 10px; }
+  #wl { overflow:auto; flex:1; }
+  .row { display:grid; grid-template-columns:1fr 80px 64px 16px; gap:6px; padding:7px 12px; cursor:pointer; align-items:center; }
+  .row:hover { background:var(--line); }
+  .row.sel { background:#2a2e39; box-shadow:inset 3px 0 var(--accent); }
+  .row .s { font-weight:600; }
+  .row .l, .row .c { text-align:right; font-variant-numeric:tabular-nums; }
+  .x { opacity:0; padding:0 4px; font-size:11px; }
+  .row:hover .x { opacity:1; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  #foot { grid-column:1/3; border-top:1px solid var(--line); color:var(--mute); font-size:11px;
+          display:flex; align-items:center; padding:0 10px; gap:16px; }
+  #err { color:var(--down); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <input id="sym" value="MU" spellcheck="false" title="Type a symbol and press Enter">
+    <div class="sep"></div>
+    <div id="tfs"></div>
+    <div class="sep"></div>
+    <label style="color:var(--mute)">Indicator</label>
+    <select id="ind"><option value="">none</option></select>
+    <div id="status"><span class="dot" id="dot"></span><span id="upd">connecting…</span></div>
+  </div>
+
+  <div id="chartwrap">
+    <div id="legend">
+      <div class="name" id="lgName">—</div>
+      <div class="ohlc" id="lgOhlc"></div>
+      <div id="pos"></div>
+    </div>
+    <div id="chart"></div>
+  </div>
+
+  <div id="side">
+    <h3>Watchlist <span style="color:var(--mute);font-weight:400" id="wlUpd"></span></h3>
+    <div id="add"><input id="addSym" placeholder="Add symbol" spellcheck="false"><button id="addBtn">+</button></div>
+    <div id="wl"></div>
+  </div>
+
+  <div id="foot">
+    <span>Data: Yahoo Finance (near real-time, may lag slightly) · times in exchange time</span>
+    <span>Signals only — no orders are placed</span>
+    <span id="err"></span>
+  </div>
+</div>
+
+<script src="/static/lwc.js"></script>
+<script>
+if (!window.LightweightCharts) document.write('<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"><\/script>');
+</script>
+<script>
+const TFS = ["1m","3m","5m","15m","30m","1h","4h","1d","1w"];
+const DEFAULT_WL = ["SPY","QQQ","IWM","MU","NVDA","AMD","INTC","SOXL","SNDK","MRVL","QCOM","AVGO","GOOGL","COIN","NBIS","CORZ","BTC-USD"];
+const POLL_MS = 5000, WL_MS = 20000;
+const $ = id => document.getElementById(id);
+
+function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
+function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
+
+const state = {
+  symbol: load("sym", "MU"), tf: load("tf", "3m"), ind: load("ind", ""),
+  wl: load("wl", DEFAULT_WL), lastTime: null, key: null,
+};
+
+// ---------- chart ----------
+const chart = LightweightCharts.createChart($("chart"), {
+  autoSize: true,
+  layout: { background: { color: "#131722" }, textColor: "#d1d4dc", fontSize: 12 },
+  grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
+  crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+  rightPriceScale: { borderColor: "#2a2e39" },
+  timeScale: { borderColor: "#2a2e39", timeVisible: true, secondsVisible: false, rightOffset: 8 },
+});
+const candles = chart.addCandlestickSeries({
+  upColor: "#089981", downColor: "#f23645", borderVisible: false,
+  wickUpColor: "#089981", wickDownColor: "#f23645",
+});
+const volume = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
+const LINE_COLORS = ["#2962ff", "#ff9800", "#e91e63", "#00bcd4", "#9c27b0", "#ffeb3b"];
+let lineSeries = {};
+
+function clearLines() { for (const s of Object.values(lineSeries)) chart.removeSeries(s); lineSeries = {}; }
+
+function volBar(b) { return { time: b.time, value: b.volume, color: b.close >= b.open ? "rgba(8,153,129,.35)" : "rgba(242,54,69,.35)" }; }
+
+function render(d, full) {
+  if (full) {
+    clearLines();
+    candles.setData(d.bars);
+    volume.setData(d.bars.map(volBar));
+    let i = 0;
+    for (const [name, pts] of Object.entries(d.lines || {})) {
+      const lower = d.pane === "lower";
+      const s = chart.addLineSeries({ color: LINE_COLORS[i++ % LINE_COLORS.length], lineWidth: 2,
+        priceLineVisible: false, lastValueVisible: true, title: name,
+        priceScaleId: lower ? "osc" : "right" });
+      if (lower) chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.72, bottom: 0.02 } });
+      s.setData(pts);
+      lineSeries[name] = s;
+    }
+    if (d.pane === "lower") candles.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 0.32 } });
+    else candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.18 } });
+    chart.timeScale().scrollToRealTime();
+  } else {
+    // live update: only push bars at or after the last bar we had
+    for (const b of d.bars) if (b.time >= state.lastTime) { candles.update(b); volume.update(volBar(b)); }
+    for (const [name, pts] of Object.entries(d.lines || {})) {
+      const s = lineSeries[name]; if (!s) continue;
+      for (const p of pts) if (p.time >= state.lastTime) s.update(p);
+    }
+  }
+  candles.setMarkers((d.markers || []).map(m => m.side === "buy"
+    ? { time: m.time, position: "belowBar", color: "#089981", shape: "arrowUp", text: m.text }
+    : { time: m.time, position: "aboveBar", color: "#f23645", shape: "arrowDown", text: m.text }));
+  state.lastTime = d.bars.length ? d.bars[d.bars.length - 1].time : null;
+
+  const chg = d.change_pct;
+  $("lgName").innerHTML = `${d.symbol} · ${d.tf} &nbsp;<span class="${chg >= 0 ? "up" : "down"}">${fmt(d.last)} ${chg == null ? "" : (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"}</span>`;
+  const pos = $("pos");
+  if (state.ind) {
+    const p = d.position;
+    pos.style.display = "inline-block";
+    pos.textContent = p > 0 ? "SIGNAL: LONG" : p < 0 ? "SIGNAL: SHORT" : "SIGNAL: FLAT";
+    pos.style.background = p > 0 ? "rgba(8,153,129,.25)" : p < 0 ? "rgba(242,54,69,.25)" : "#2a2e39";
+    pos.style.color = p > 0 ? "#089981" : p < 0 ? "#f23645" : "#d1d4dc";
+  } else pos.style.display = "none";
+  if (d.bars.length) showOhlc(d.bars[d.bars.length - 1]);
+  document.title = `${d.symbol} ${fmt(d.last)} — Indicator Lab`;
+}
+
+function fmt(x) { return x == null ? "—" : (x >= 1000 ? x.toLocaleString(undefined, { maximumFractionDigits: 2 }) : x.toFixed(x < 1 ? 4 : 2)); }
+function showOhlc(b) {
+  const c = b.close >= b.open ? "up" : "down";
+  $("lgOhlc").innerHTML = `<span>O <b class="${c}">${fmt(b.open)}</b></span><span>H <b class="${c}">${fmt(b.high)}</b></span>` +
+    `<span>L <b class="${c}">${fmt(b.low)}</b></span><span>C <b class="${c}">${fmt(b.close)}</b></span>`;
+}
+chart.subscribeCrosshairMove(p => { const b = p.seriesData && p.seriesData.get(candles); if (b) showOhlc(b); });
+
+// ---------- data ----------
+let inflight = false;
+async function poll(full) {
+  if (inflight && !full) return;
+  inflight = true;
+  const key = `${state.symbol}|${state.tf}|${state.ind}`;
+  try {
+    const r = await fetch(`/api/bars?symbol=${encodeURIComponent(state.symbol)}&tf=${state.tf}&indicator=${state.ind}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.statusText);
+    if (key !== `${state.symbol}|${state.tf}|${state.ind}`) return;   // user switched meanwhile
+    render(d, full || key !== state.key);
+    state.key = key;
+    $("dot").className = "dot live"; $("upd").textContent = `live · updated ${d.updated}`; $("err").textContent = "";
+  } catch (e) {
+    $("dot").className = "dot err"; $("upd").textContent = "error"; $("err").textContent = String(e.message || e);
+  } finally { inflight = false; }
+}
+
+async function pollWatchlist() {
+  if (!state.wl.length) { $("wl").innerHTML = ""; return; }
+  try {
+    const r = await fetch(`/api/quotes?symbols=${encodeURIComponent(state.wl.join(","))}`);
+    const q = await r.json();
+    const by = Object.fromEntries(q.map(x => [x.symbol, x]));
+    $("wl").innerHTML = state.wl.map(s => {
+      const x = by[s] || {}; const c = x.change_pct;
+      const cls = c == null ? "" : c >= 0 ? "up" : "down";
+      return `<div class="row ${s === state.symbol ? "sel" : ""}" data-s="${s}">
+        <span class="s">${s}</span><span class="l">${fmt(x.last)}</span>
+        <span class="c ${cls}">${c == null ? "—" : (c >= 0 ? "+" : "") + c.toFixed(2) + "%"}</span>
+        <button class="x" data-x="${s}" title="remove">✕</button></div>`;
+    }).join("");
+    $("wlUpd").textContent = new Date().toLocaleTimeString();
+  } catch (e) { $("wlUpd").textContent = "error"; }
+}
+
+// ---------- controls ----------
+function setSymbol(s) {
+  s = s.trim().toUpperCase(); if (!s) return;
+  state.symbol = s; save("sym", s); $("sym").value = s; state.key = null; poll(true);
+  document.querySelectorAll(".row").forEach(r => r.classList.toggle("sel", r.dataset.s === s));
+}
+$("sym").addEventListener("keydown", e => { if (e.key === "Enter") { setSymbol(e.target.value); e.target.blur(); } });
+
+$("tfs").innerHTML = TFS.map(t => `<button class="tf" data-tf="${t}">${t}</button>`).join("");
+function markTf() { document.querySelectorAll(".tf").forEach(b => b.classList.toggle("on", b.dataset.tf === state.tf)); }
+$("tfs").addEventListener("click", e => { const t = e.target.dataset.tf; if (!t) return; state.tf = t; save("tf", t); markTf(); state.key = null; poll(true); });
+
+$("ind").addEventListener("change", e => { state.ind = e.target.value; save("ind", state.ind); state.key = null; poll(true); });
+
+$("wl").addEventListener("click", e => {
+  const x = e.target.dataset.x;
+  if (x) { state.wl = state.wl.filter(s => s !== x); save("wl", state.wl); pollWatchlist(); e.stopPropagation(); return; }
+  const row = e.target.closest(".row"); if (row) setSymbol(row.dataset.s);
+});
+function addSym() {
+  const s = $("addSym").value.trim().toUpperCase();
+  if (s && !state.wl.includes(s)) { state.wl.push(s); save("wl", state.wl); pollWatchlist(); }
+  $("addSym").value = "";
+}
+$("addBtn").onclick = addSym;
+$("addSym").addEventListener("keydown", e => { if (e.key === "Enter") addSym(); });
+
+// keyboard: type anywhere to jump to the symbol box (like TradingView)
+document.addEventListener("keydown", e => {
+  if (document.activeElement.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[a-zA-Z]$/.test(e.key)) { $("sym").value = ""; $("sym").focus(); }
+});
+
+(async function init() {
+  $("sym").value = state.symbol; markTf();
+  try {
+    const inds = await (await fetch("/api/indicators")).json();
+    for (const i of inds) $("ind").insertAdjacentHTML("beforeend", `<option value="${i.name}">${i.name}</option>`);
+    if (!inds.some(i => i.name === state.ind)) state.ind = "";
+    $("ind").value = state.ind;
+  } catch {}
+  await poll(true);
+  pollWatchlist();
+  setInterval(() => poll(false), POLL_MS);
+  setInterval(pollWatchlist, WL_MS);
+})();
+</script>
+</body>
+</html>
