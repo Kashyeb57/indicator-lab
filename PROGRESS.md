@@ -4,6 +4,27 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (SATS Pro research) — DECISION LOG (written BEFORE the holdout test)
+Dataset (`research/build_dataset.py`): DEV = MU NVDA AMD TSLA AAPL META COIN SPY QQQ XOM;
+HOLDOUT = MSFT AMZN GOOGL AVGO JPM NFLX IWM SMH CAT UNH. Development used DEV symbols x first 75%
+of each history only. Exits simulated with `lab/exits.py` (stop, TP1/2/3 thirds, breakeven, timeout).
+- Stage 1 (`research/sats_pro_research.py`, 216 configs): consistent helpers across configs =
+  long-only (largest), chop-shrink fix, 1.5x bands, ER filter, EMA trend filter. Exit style ~irrelevant.
+  Original SATS: weighted Sharpe -1.3 (flip) / -1.9 (own exits). Best: +0.44 (B&H 1.22 in this bull run).
+- Stage 2 (`research/sats_pro_ml.py`): logistic-regression meta-label, walk-forward by time.
+  No out-of-sample skill (corr(p,R) -0.08..+0.12, unstable weights). **ML rejected.**
+- All variants fail on 5m (costs > edge). Not recommended below 15m.
+**Finalists, fixed before holdout:**
+  PRIMARY  "SATS Pro"      = long-only, band 1.5x, chop fix, EMA100 trend filter, ER>=0.2, TP 1/2/3R thirds + breakeven, timeout 100
+  SECONDARY "SATS Pro Core" = same without the EMA100/ER entry filters
+The holdout result is reported for both whatever it shows; no further tuning after it.
+**HOLDOUT RESULT** (`research/sats_pro_holdout.py`, full write-up `research/SATS_PRO_REPORT.md`):
+Core: daily Sharpe 0.45 (10/10 holdout symbols positive), 1h 0.34 (9/10); unseen last-25%: daily 0.45, 1h -0.16.
+Primary (filtered): 0.11 / 0.10 / 0.03 / -0.30 -> filters were overfit. Original: negative everywhere.
+B&H still higher Sharpe (0.76-0.96). 15m/5m: all versions lose.
+**Post-exam decision:** `sats_pro` default mode = "core" (made after seeing the holdout -> validate on paper trading).
+Next: SL/TP lines on the live chart; paper-trade SATS Pro Core on 1h; port Joyeb's own indicators.
+
 ## 2026-11-03 — Claude (SATS port + diagnosis)
 **Done**
 - `lab/indicators/sats.py`: faithful port of "Self-Aware Trend System [WillyAlgoTrader]" v1.12.0

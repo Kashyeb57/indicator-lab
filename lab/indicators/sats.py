@@ -46,6 +46,7 @@ DEFAULTS = {
     "min_score": 0,                 # only act on flips scoring >= this
     "fix_no_chop_shrink": False,    # efficiency-weighted ATR can't shrink bands below 1x ATR
     "confirm_bars": 1,              # flip must hold this many closes before it counts
+    "band_scale": 1.0,              # multiplies band width (1.0 = original)
 }
 GRID = {"min_score": [0, 25, 35, 45], "confirm_bars": [1, 2], "fix_no_chop_shrink": [False, True]}
 COLORS = {"st_bull": "#00E676", "st_bear": "#FF5252"}
@@ -174,7 +175,7 @@ def _run(df: pd.DataFrame, **params) -> pd.DataFrame:
     q = p["quality_strength"]
     qdev = np.power(1 - tqi, p["quality_curve"]) if p["use_tqi"] else np.full(n, 0.5)
     tqi_mult = 1 - q + q * (TQI_MULT_FLOOR + TQI_MULT_RANGE * qdev)
-    sym = base_mult * legacy * tqi_mult
+    sym = base_mult * p["band_scale"] * legacy * tqi_mult
     act_raw, pas_raw = sym.copy(), sym.copy()
     if p["use_tqi"] and p["use_asym"]:
         act_raw = sym * (1 - p["asym_strength"] * tqi * ASYM_TIGHTEN_MAX)
@@ -279,7 +280,8 @@ def _run(df: pd.DataFrame, **params) -> pd.DataFrame:
     warm = np.arange(n) >= warmup
     return pd.DataFrame({
         "trend": trend, "st_line": st_line, "score": score, "sl": sl, "tqi": tqi, "er": er,
-        "atr": atr_val, "raw_atr": raw_atr, "char_flip": char_flip, "band_atr": band_width, "mult_active": act, "mult_passive": pas, "warm": warm,
+        "atr": atr_val, "raw_atr": raw_atr, "char_flip": char_flip, "band_atr": band_width,
+        "rsi": rsi, "volz": volz, "vol_ratio": vol_ratio, "tqi_struct": tqi_struct, "tqi_mom": tqi_mom, "mult_active": act, "mult_passive": pas, "warm": warm,
     }, index=df.index).assign(preset=preset)
 
 
