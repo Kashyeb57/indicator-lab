@@ -5,3 +5,7 @@ __pycache__/
 data/
 reports/
 .env
+streamlit.log
+streamlit.err
+pip.log
+pip.err

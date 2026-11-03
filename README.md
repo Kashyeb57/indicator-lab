@@ -15,7 +15,13 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-## Use
+## Dashboard
+```powershell
+.venv\Scripts\streamlit run app.py
+```
+Opens in your browser at http://localhost:8501.
+
+## Command line
 ```powershell
 python run.py backtest    sma_cross SPY --plot
 python run.py backtest    sma_cross BTC-USD --start 2018-01-01 --param fast=10 --param slow=100
