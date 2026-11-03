@@ -34,7 +34,9 @@ class ScalpRules:
     last_entry: str = "15:30"
     eod_exit: str = "15:55"
     otm_strikes: int = 0
-    strike_step: float = 1.0
+    strike_step: float | None = 1.0      # None = auto (by stock price)
+    expiry: str = "0dte"                 # "0dte" or "weekly" (Friday)
+    half_spread_pct: float | None = None # e.g. 0.015 = half-spread is 1.5% of the premium (min $0.02)
 
 
 def simulate(df1: pd.DataFrame, events: pd.DataFrame, sym: str, rules: ScalpRules = ScalpRules(),
@@ -49,7 +51,12 @@ def simulate(df1: pd.DataFrame, events: pd.DataFrame, sym: str, rules: ScalpRule
     tod = idx.hour * 60 + idx.minute
     fe = _hm(rules.first_entry); le = _hm(rules.last_entry); ee = _hm(rules.eod_exit)
     day = idx.normalize()
-    mins_left = ((day + pd.Timedelta(hours=16)) - idx).total_seconds().to_numpy() / 60.0
+    mins_left = opt.minutes_left_array(idx, rules.expiry)
+
+    def hs(mid):   # half spread + commission, $ per share
+        if rules.half_spread_pct is None:
+            return half
+        return max(0.02, rules.half_spread_pct * mid) + opt.COMMISSION
 
     pos_of = pd.Series(np.arange(len(idx)), index=idx)
     trades = []
@@ -66,8 +73,10 @@ def simulate(df1: pd.DataFrame, events: pd.DataFrame, sym: str, rules: ScalpRule
             continue
         side = int(e["side"]); call = side > 0
         S0 = o[i]
-        K = opt.atm_strike(S0, rules.strike_step, rules.otm_strikes, call)
-        p_in = float(opt.bs_price(S0, K, mins_left[i], ivs[i], call)) + half
+        step = rules.strike_step or opt.auto_strike_step(S0)
+        K = opt.atm_strike(S0, step, rules.otm_strikes, call)
+        m_in = float(opt.bs_price(S0, K, mins_left[i], ivs[i], call))
+        p_in = m_in + hs(m_in)
         tgt = S0 + side * rules.tgt_atr * e["atr"]
         stp = S0 - side * rules.stop_atr * e["atr"]
         mfe = mae = 0.0
@@ -79,7 +88,7 @@ def simulate(df1: pd.DataFrame, events: pd.DataFrame, sym: str, rules: ScalpRule
             stop_hit = (worst <= stp) if call else (worst >= stp)
             tgt_hit = (best >= tgt) if call else (best <= tgt)
             if rules.prem_stop is not None:
-                pv = float(opt.bs_price(worst, K, mins_left[j], ivs[i], call)) - half
+                mv = float(opt.bs_price(worst, K, mins_left[j], ivs[i], call)); pv = mv - hs(mv)
                 if pv / p_in - 1 <= rules.prem_stop:
                     stop_hit = True
             if stop_hit:
@@ -89,7 +98,7 @@ def simulate(df1: pd.DataFrame, events: pd.DataFrame, sym: str, rules: ScalpRule
                     S1 = worst  # premium stop: conservatively at the bar's worst price
                 exit_i, reason = j, "stop"; break
             if rules.prem_target is not None:
-                pv = float(opt.bs_price(best, K, mins_left[j], ivs[i], call)) - half
+                mv = float(opt.bs_price(best, K, mins_left[j], ivs[i], call)); pv = mv - hs(mv)
                 if pv / p_in - 1 >= rules.prem_target:
                     tgt_hit = True
             if tgt_hit:
@@ -107,7 +116,8 @@ def simulate(df1: pd.DataFrame, events: pd.DataFrame, sym: str, rules: ScalpRule
         if exit_i is None:
             exit_i, S1, reason = j - 1, c[j - 1], "eod"
         # exit at the end of the exit minute -> one minute less to expiry than at its start
-        p_out = max(float(opt.bs_price(S1, K, max(mins_left[exit_i] - 1, 0.5), ivs[i], call)) - half, 0.0)
+        m_out = float(opt.bs_price(S1, K, max(mins_left[exit_i] - 1, 0.5), ivs[i], call))
+        p_out = max(m_out - hs(m_out), 0.0)
         trades.append(dict(entry_time=idx[i], exit_time=idx[exit_i], side="CALL" if call else "PUT",
                            S0=S0, S1=S1, K=K, iv=ivs[i], prem_in=p_in, prem_out=p_out,
                            ret=p_out / p_in - 1, pnl_per_contract=100 * (p_out - p_in),

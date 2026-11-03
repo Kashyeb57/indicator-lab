@@ -72,3 +72,19 @@ def test_odte_strategies_no_lookahead(name):
     a = a[a.time < cut].reset_index(drop=True); b = b[b.time < cut].reset_index(drop=True)
     pd.testing.assert_frame_equal(a[["time", "side"]], b[["time", "side"]])
     assert len(a) > 0
+
+
+def test_weekly_expiry_has_less_theta_than_0dte():
+    from lab import options as opt
+    idx = pd.DatetimeIndex(["2026-03-02 11:00"])            # a Monday
+    assert opt.minutes_left_array(idx, "weekly")[0] == pytest.approx(300 + 4 * 390)
+    idx_fri = pd.DatetimeIndex(["2026-03-06 11:00"])        # Friday -> same as 0DTE
+    assert opt.minutes_left_array(idx_fri, "weekly")[0] == opt.minutes_left_array(idx_fri, "0dte")[0]
+    df = day_bars([500.0] * 120)                             # flat Monday morning
+    iv = pd.Series(0.40, index=df.index)
+    ev = pd.DataFrame({"time": [df.index[5]], "side": [1], "atr": [1.0]})
+    r = dict(max_minutes=30, first_entry="09:30", strike_step=None, half_spread_pct=0.01)
+    t0 = simulate(df, ev, "MU", ScalpRules(expiry="0dte", **r), iv).iloc[0]
+    tw = simulate(df, ev, "MU", ScalpRules(expiry="weekly", **r), iv).iloc[0]
+    assert tw["ret"] > t0["ret"]          # weekly loses less to theta in 30 flat minutes
+    assert t0["K"] % 5 == 0               # $500 stock -> $5 strikes

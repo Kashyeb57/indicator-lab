@@ -51,3 +51,21 @@ def realized_iv(close_1m: pd.Series, lookback_min: int = 390 * 5, iv_mult: float
 def atm_strike(S: float, step: float = 1.0, otm: int = 0, call: bool = True) -> float:
     k = round(S / step) * step
     return k + otm * step if call else k - otm * step
+
+
+def auto_strike_step(S: float) -> float:
+    """Typical listed strike spacing near the money for single stocks."""
+    return 0.5 if S < 25 else 1.0 if S < 200 else 2.5 if S < 500 else 5.0
+
+
+def minutes_left_array(index: pd.DatetimeIndex, expiry: str = "0dte") -> np.ndarray:
+    """Trading minutes until expiry for each bar. '0dte' = today's 16:00.
+    'weekly' = this week's Friday 16:00 (holidays ignored; no decay counted over weekends)."""
+    day = index.normalize()
+    today = ((day + pd.Timedelta(hours=16)) - index).total_seconds().to_numpy() / 60.0
+    if expiry == "0dte":
+        return today
+    if expiry == "weekly":
+        days_after = np.clip(4 - index.weekday.to_numpy(), 0, 4)
+        return today + 390.0 * days_after
+    raise ValueError(expiry)

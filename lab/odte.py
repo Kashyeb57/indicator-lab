@@ -186,3 +186,15 @@ STRATEGIES.update({
     "momo_breakout_5m_z2":     lambda d: momentum_breakout(d, 5, vol_z=2.0),
     "momo_breakout_15m":       lambda d: momentum_breakout(d, 15, lookback=8),
 })
+
+
+def random_entries(df1, tf=3, per_day=4, seed=0):
+    """Benchmark with no skill: random call/put at random 3m bar closes, ~per_day a day."""
+    bars = resample(df1, tf)
+    rng = np.random.default_rng(seed)
+    pick = rng.random(len(bars)) < per_day / (390 / tf)
+    side = pd.Series(rng.choice([-1, 1], len(bars)), index=bars.index)
+    return _events(bars, pick & (side > 0), pick & (side < 0), tf, atr(bars))
+
+
+STRATEGIES["random_3m"] = lambda d: random_entries(d)

@@ -4,6 +4,18 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (MU + AMD weekly-option scalps, dev 2019-2023)
+Option model extended: weekly (Friday) expiry, half-spread 1.5% of premium, auto strike spacing;
+random-entry benchmark added (`random_3m`). Data: Alpaca SIP 1-min MU/AMD 2019-01 -> 2026-11.
+- MU and AMD: every strategy x exit loses in modeled option P&L (outputs: research/odte_dev_*_weekly.txt).
+- SATS original 3m == random on the underlying (MU +0.005R vs random, AMD +0.000R); ~-$8.5 to -$10/contract/trade.
+- Only volume momentum breakouts show directional skill (AMD +0.11R vs random; also positive on SPY/QQQ;
+  not on MU) — ~4 bps gross, below even SHARE costs (6 bps round trip). Not tradeable as a <30-min scalp.
+- Holdout 2024+ still untouched.
+**Implication:** at a <30-min horizon there's no price-pattern edge here big enough to pay for options.
+Where edges did show up: SATS Pro Core on 1h/daily (holdout-verified on stocks, earlier entry) -> next test:
+SATS Pro 1h/daily signals traded with longer-dated MU/AMD options (2-6 weeks), and real option prices from Alpaca.
+
 ## 2026-11-03 — Claude (0DTE research) — DECISION LOG
 Data: Alpaca SIP 1-min, SPY/QQQ/IWM 2019-01 -> 2026-11. DEV = 2019-2023, HOLDOUT = 2024+.
 Option P&L: lab/options.py model (BS, IV = 1.15x 5-day realized vol, half-spread $0.01 SPY/QQQ, $0.015 IWM, $0.65/contract).

@@ -27,6 +27,9 @@ EXITS = {f"tgt{t}_stop{s}_{m}min": dict(tgt_atr=t, stop_atr=s, max_minutes=m)
 EXITS["hold_to_1555"] = dict(tgt_atr=99, stop_atr=99, max_minutes=30)            # pure time exit
 EXITS["hold_to_1555_ITM2"] = dict(tgt_atr=99, stop_atr=99, max_minutes=30, otm_strikes=-2)
 EXITS["tgt1.5_stop1.0_30min_ITM2"] = dict(tgt_atr=1.5, stop_atr=1.0, max_minutes=30, otm_strikes=-2)
+if os.environ.get("EXPIRY") == "weekly":   # single-stock weeklies: Friday expiry, % spreads, auto strikes
+    _hs = float(os.environ.get("HS_PCT", "0.015"))
+    EXITS = {k: {**v, "expiry": "weekly", "half_spread_pct": _hs, "strike_step": None} for k, v in EXITS.items()}
 if os.environ.get("EXIT_SET") == "small":
     EXITS = {k: EXITS[k] for k in ["tgt1.5_stop1.0_30min", "tgt2.0_stop1.0_30min", "hold_to_1555",
                                     "hold_to_1555_ITM2", "tgt1.5_stop1.0_30min_ITM2"]}
