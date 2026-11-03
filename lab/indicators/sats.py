@@ -311,7 +311,9 @@ def _signals(df, **params):
 def compute(df: pd.DataFrame, **params) -> pd.DataFrame:
     r = _run(df, **params)
     line = r["st_line"].where(r["warm"])
-    return pd.DataFrame({"st_bull": line.where(r["trend"] == 1), "st_bear": line.where(r["trend"] == -1)})
+    color = np.where(r["trend"] == 1, COLORS["st_bull"], COLORS["st_bear"])
+    # "<name>_color" columns colour each point of "<name>" on the live chart (like Pine plot colors)
+    return pd.DataFrame({"st_line": line, "st_line_color": color}, index=df.index)
 
 
 def signal(df: pd.DataFrame, **params) -> pd.Series:
