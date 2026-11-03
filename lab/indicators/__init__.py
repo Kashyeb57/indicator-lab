@@ -8,11 +8,12 @@ Every indicator module exposes:
 
 To add one: create lab/indicators/<name>.py with those four things and add it to REGISTRY.
 """
-from . import sats, sats_pro, sma_cross
+from . import adaptive_macd, sats, sats_pro, sma_cross
 
 REGISTRY = {
     "sats_pro": sats_pro,     # improved SATS (long-only, wider bands, filters) — see PROGRESS.md
-    "sats": sats,             # Self-Aware Trend System (WillyAlgoTrader) port
+    "sats": sats,
+    "adaptive_macd": adaptive_macd,  # Joyeb's Adaptive MACD Final (Inflection-Filtered)             # Self-Aware Trend System (WillyAlgoTrader) port
     "sma_cross": sma_cross,   # example/template
 }
 

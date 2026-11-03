@@ -4,6 +4,19 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (Adaptive MACD: port + filter test, dev 2019-2023)
+- Ported Joyeb's "Adaptive MACD Final (Inflection-Filtered)" -> `lab/indicators/adaptive_macd.py`
+  (Pine in `pine/adaptive_macd_final.pine`), registered for the live chart (lower pane).
+- **Logic bug in the Pine:** buy_confirm = strong_rise (curve > +0.2 ATR, slope accelerating) AND
+  approaching_zero_up (slope shrinking 3 bars -> curve < 0). Contradictory -> "BUY (→0)" / "SELL (→0)"
+  can never fire. strong_rise/fall themselves fire ~0.2x/day on 3m (slope > 0.5 ATR is very large).
+- `research/macd_filter.py` (SATS 3m signals, 5 symbols, 86,568 dev signals):
+  rules: best = MACD hist agrees + slope agrees + RSI not diverging -> 35.1% win vs 34.1%, +0.021 ATR,
+  keeps 25% of signals (tiny). RSI-diverging marks slightly worse signals (33.5%).
+  ML walk-forward AUC: base 0.523, base+MACD 0.521, MACD-only 0.507 -> MACD adds no information.
+  MACD crosses as own signal: 34.5% win vs random 34.3% -> no edge.
+**Conclusion:** Adaptive MACD does not filter out bad SATS signals. Holdout 2024+ untouched.
+
 ## 2026-11-03 — Claude (SATS 3m "bad signal" filter, dev 2019-2023)
 Dataset `research/sats_filter_data.py`: every SATS 3m signal on SPY QQQ IWM MU AMD 2019-2026
 (134,381 signals), 38 features known at the signal (SATS internals, whipsaw density, bar shape,

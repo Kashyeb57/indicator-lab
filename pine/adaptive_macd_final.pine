@@ -1,0 +1,119 @@
+//@version=5
+indicator(title="Adaptive MACD Final (Inflection-Filtered)", shorttitle="Adaptive MACD Final", overlay=false)
+
+// === INPUTS ===
+// MACD Settings
+fast_length = input.int(12, "Fast Length", group="MACD Settings")
+slow_length = input.int(26, "Slow Length", group="MACD Settings")
+src = input.source(close, "Source", group="MACD Settings")
+signal_length = input.int(9, "Signal Smoothing", minval=1, maxval=50, group="MACD Settings")
+sma_source = input.string("EMA", "Oscillator MA Type", options=["SMA", "EMA"], group="MACD Settings")
+sma_signal = input.string("EMA", "Signal Line MA Type", options=["SMA", "EMA"], group="MACD Settings")
+
+// Adaptive Threshold Inputs using ATR
+atr_length = input.int(14, "ATR Length", group="Adaptive Thresholds")
+slope_atr_multiplier = input.float(0.5, "Slope ATR Multiplier", step=0.1, group="Adaptive Thresholds")
+strong_curve_atr_multiplier = input.float(0.2, "Strong Curve ATR Multiplier", step=0.05, group="Adaptive Thresholds")
+inflection_curve_atr_multiplier = input.float(0.1, "Inflection Curve ATR Multiplier", step=0.01, group="Adaptive Thresholds")
+
+// RSI False Signal Filter Inputs
+rsi_length = input.int(14, "RSI Length", group="RSI False Signal Filter")
+rsi_ma_length = input.int(9, "RSI MA Length", group="RSI False Signal Filter")
+rsi_diff_threshold = input.float(6.5, "RSI Difference Threshold", group="RSI False Signal Filter")
+
+// === CALCULATIONS ===
+// MACD and Derivatives
+fast_ma = ta.ema(src, fast_length)
+slow_ma = ta.ema(src, slow_length)
+macd = fast_ma - slow_ma
+signal = ta.ema(macd, signal_length)
+hist = macd - signal
+macd_slope = macd - macd[1]
+macd_curve = macd_slope - macd_slope[1]
+
+// --- MACD CROSSOVER CALCULATION ---
+macd_cross_up   = ta.crossover(macd, signal)
+macd_cross_down = ta.crossunder(macd, signal)
+
+// === Slope Behavior Detection ===
+approaching_zero_up = (macd_slope > 0 and macd_slope[1] > 0 and macd_slope[2] > 0) and (math.abs(macd_slope) < math.abs(macd_slope[1]) and math.abs(macd_slope[1]) < math.abs(macd_slope[2]))
+approaching_zero_down = (macd_slope < 0 and macd_slope[1] < 0 and macd_slope[2] < 0) and (math.abs(macd_slope) < math.abs(macd_slope[1]) and math.abs(macd_slope[1]) < math.abs(macd_slope[2]))
+
+// Adaptive Thresholds
+atr_value = ta.atr(atr_length)
+dynamic_slope_threshold = atr_value * slope_atr_multiplier
+dynamic_strong_curve_threshold = atr_value * strong_curve_atr_multiplier
+dynamic_inflection_curve_threshold = atr_value * inflection_curve_atr_multiplier
+
+// RSI Calculation
+rsi = ta.rsi(close, rsi_length)
+rsi_ma = ta.sma(rsi, rsi_ma_length)
+rsi_diff = math.abs(rsi - rsi_ma)
+is_rsi_diverging = rsi_diff > rsi_diff_threshold
+
+// === CONDITIONS ===
+strong_rise = (macd_curve > dynamic_strong_curve_threshold) and (macd_slope > dynamic_slope_threshold)
+strong_fall = (macd_curve < -dynamic_strong_curve_threshold) and (macd_slope < -dynamic_slope_threshold)
+is_false_strong_signal = (strong_rise or strong_fall) and is_rsi_diverging
+
+buy_confirm = strong_rise and approaching_zero_up
+sell_confirm = strong_fall and approaching_zero_down
+
+convex_up = ta.crossover(macd_curve, 0)
+convex_down = ta.crossunder(macd_curve, 0)
+convex_signal = convex_up or convex_down
+curve_strength = math.abs(macd_curve)
+is_valid_convexity = convex_signal and (curve_strength > dynamic_inflection_curve_threshold)
+is_false_convexity_signal = is_valid_convexity and is_rsi_diverging
+
+slope_zero_cross = ta.cross(macd_slope, 0)
+inflection_point = ta.cross(macd_curve, 0)
+is_valid_inflection = inflection_point and (math.abs(macd_curve) > dynamic_inflection_curve_threshold) and not slope_zero_cross
+
+// === PLOTTING & VISUALS ===
+
+// --- MACD CROSSOVER BUY/SELL LABELS ---
+plotshape(macd_cross_up,   title="MACD Cross Up (BUY)",   style=shape.labelup,   location=location.bottom, color=color.green, text="BUY",   textcolor=color.white, size=size.small)
+plotshape(macd_cross_down, title="MACD Cross Down (SELL)", style=shape.labeldown, location=location.top,    color=color.red,   text="SELL",  textcolor=color.white, size=size.small)
+
+// --- BACKGROUND HIGHLIGHTS FOR CROSSOVER ---
+bgcolor(macd_cross_up ? color.new(color.green, 85) : na, title="Buy Signal Background")
+bgcolor(macd_cross_down ? color.new(color.red, 85) : na, title="Sell Signal Background")
+
+// Strong Rise/Fall Labels
+if strong_rise and not is_false_strong_signal
+    label.new(bar_index, macd, "↑", style=label.style_label_up, color=color.new(color.green, 25), textcolor=color.white, size=size.tiny)
+if strong_fall and not is_false_strong_signal
+    label.new(bar_index, macd, "↓", style=label.style_label_down, color=color.new(color.red, 25), textcolor=color.white, size=size.tiny)
+
+// Confirmed Buy/Sell (slope deceleration toward zero)
+if buy_confirm
+    label.new(bar_index, macd, "BUY (→0) ✅", style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.white, size=size.small)
+if sell_confirm
+    label.new(bar_index, macd, "SELL (→0) ❌", style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.small)
+
+// False Strong Signal (red circle)
+plotshape(is_false_strong_signal ? macd : na, title="False Strong Signal (Slope+Curve)", style=shape.circle, location=location.absolute, color=color.new(color.red, 0), size=size.small)
+
+// Convexity Markers (true)
+plotshape(convex_up and is_valid_convexity and not is_false_convexity_signal ? macd : na, title="Convex Up", style=shape.circle, location=location.absolute, color=color.new(color.teal, 0), size=size.tiny)
+plotshape(convex_down and is_valid_convexity and not is_false_convexity_signal ? macd : na, title="Convex Down", style=shape.circle, location=location.absolute, color=color.new(color.orange, 0), size=size.tiny)
+
+// False Convexity Signal (red diamond, filtered)
+plotshape(is_false_convexity_signal ? macd : na, title="False Convexity Signal (RSI Filter)", style=shape.diamond, location=location.absolute, color=color.new(color.red, 0), size=size.small)
+
+// Inflection Point Marker
+plot(is_valid_inflection ? macd : na, title="Inflection Point", color=macd_curve > 0 ? color.new(color.green, 0) : color.new(color.white, 0), style=plot.style_cross, linewidth=3)
+
+// Slope Zero Cross
+plot(slope_zero_cross ? macd : na, title="Slope Zero Cross", color=color.yellow, style=plot.style_cross, linewidth=3)
+
+// === MACD Plots ===
+hline(0, "Zero Line", color=color.new(#787B86, 50))
+plot(hist, title="Histogram", style=plot.style_columns, color=(hist >= 0 ? (hist[1] < hist ? #26a680 : #B2DFDB) : (hist[1] < hist ? #FFCDD2 : #FF5252)))
+plot(macd, title="MACD", color=#2962FF, linewidth=2)
+plot(signal, title="Signal", color=#FF6D00, linewidth=2)
+
+// === ALERTS ===
+alertcondition(macd_cross_up, "MACD Cross Up", "MACD Bullish Cross for {{ticker}}")
+alertcondition(macd_cross_down, "MACD Cross Down", "MACD Bearish Cross for {{ticker}}")
