@@ -4,6 +4,14 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (MS444 folder review: Quant Velocity)
+Details: `research/quant_velocity/README.md`. Joyeb's own backtester run unchanged on Alpaca 5m
+data 2019-2026 for META SPY QQQ AMD MU IWM. Strong Regime on META: net PF < 1 in every year except
+2022 (1.03) and 2026 (1.10, the year it was tuned on). Gross edge ~0 out of sample. Code issues:
+no costs, same-bar-close fills, multi-TF look-ahead, price-level thresholds, logistic gate on 58 trades
+(in-sample only, not used to gate), duplicated code. Term project (NVDA ~ SPY + META same-day returns)
+is explanatory, not predictive -> not a trading signal.
+
 ## 2026-11-03 — Claude (Adaptive MACD: port + filter test, dev 2019-2023)
 - Ported Joyeb's "Adaptive MACD Final (Inflection-Filtered)" -> `lab/indicators/adaptive_macd.py`
   (Pine in `pine/adaptive_macd_final.pine`), registered for the live chart (lower pane).
