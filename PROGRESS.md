@@ -112,3 +112,9 @@ Next: SL/TP lines on the live chart; paper-trade SATS Pro Core on 1h; port Joyeb
 | sats | yes | yes (MU 3m, bar-for-bar) | scores ±few pts (volume source) |
 | adaptive_macd | no | – | |
 | quant_velocity_hybrid_pro | no | – | |
+
+## 2026-11-03 - Claude (0DTE engine, in progress)
+- Joyeb trades 0DTE SPY/QQQ/IWM options, scalps under 30 min -> buy-and-hold is not the benchmark; calls AND puts count.
+- Built: research/alpaca_download.py (keys from private .env), lab/options.py (BS 0DTE model, IV = 1.15x realized vol, spread+commission), lab/scalp.py (option scalp simulator on 1-min bars), lab/odte.py (SATS orig/Pro, ORB, VWAP pullback, momentum breakout), research/odte_research.py (dev < 2024, holdout 2024+).
+- Waiting on: Alpaca keys in .env, then download 2019-2026 1-min data and run dev research.
+
