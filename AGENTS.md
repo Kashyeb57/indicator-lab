@@ -40,6 +40,25 @@ start_live.bat         double-click to start the live app at http://localhost:86
 tests/                 engine + no-look-ahead tests
 ```
 
+## Feature source: day-trader-skill (keep the core solid)
+`../day-trader-skill` (github.com/Jakeschincariol/day-trader-skill, MIT) is a parts bin
+for new features: exit/stop planning, position sizing, risk checks, alerts, news,
+earnings, scanner, Alpaca paper broker. Audited 2026-11-03: stdlib only, read-only
+public data (Yahoo, SEC, House disclosures), 315 tests pass. Its skills are also
+installed in `~/.claude/skills` and the my-skills library.
+
+How to borrow from it without breaking what works:
+- **The core is frozen unless a bug is proven**: `lab/backtest.py`, `lab/metrics.py`,
+  `lab/walkforward.py`, `lab/data.py`, `live/feed.py`. Don't change their behaviour to fit a feature.
+- New features go in **new modules** (e.g. `lab/risk.py`, `lab/sizing.py`, `live/alerts.py`)
+  with their own tests. Port the logic and credit the source in the file header (MIT).
+- Don't import from `../day-trader-skill` at runtime; copy and adapt, so this repo stands alone.
+- Its `timemachine` is a Monte Carlo of the last 60 days — useful for one-trade odds, but
+  strategy verdicts come only from this repo's walk-forward test.
+- Anything that touches a broker: paper account only, explicit user confirmation per order,
+  keys in `.env` (never committed). No live-money trading.
+- Full test suite must pass before and after every feature.
+
 ## Adding an indicator
 Copy `lab/indicators/sma_cross.py`, implement `compute()` (the lines) and `signal()`
 (1 long / 0 flat / -1 short after each bar close), register it in
