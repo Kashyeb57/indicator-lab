@@ -142,3 +142,47 @@ STRATEGIES = {
     "momo_breakout_3m":    lambda d: momentum_breakout(d, 3),
     "momo_breakout_5m":    lambda d: momentum_breakout(d, 5),
 }
+
+
+# ---------------------------------------------------------------- documented intraday effects
+def intraday_momentum(df1, min_abs=0.0, confirm=False, entry="15:30"):
+    """Gao, Han, Li & Zhou (2018, JFE) 'Market intraday momentum': the return from the previous
+    close to 10:00 predicts the return of the last half hour. Decision at `entry`:
+    first-half-hour return > +min_abs -> call, < -min_abs -> put.
+    confirm=True also requires the 15:00->entry return to agree (their 12th-half-hour effect)."""
+    c = df1["close"]
+    day = df1.index.normalize()
+    last = c.groupby(day).last()
+    prev_close = last.shift(1)
+    t10 = c[df1.index.time == pd.Timestamp("09:59").time()]           # close of the 09:59 bar = 10:00
+    r1 = (t10.groupby(t10.index.normalize()).last() / prev_close.reindex(t10.index.normalize().unique()) - 1)
+    eh, em = map(int, entry.split(":"))
+    t_entry = c[(df1.index.hour == eh) & (df1.index.minute == em - 1)] if em else c[(df1.index.hour == eh - 1) & (df1.index.minute == 59)]
+    t15 = c[df1.index.time == pd.Timestamp("14:59").time()]
+    rows = []
+    b15 = resample(df1, 15); a15 = atr(b15)
+    for d, r in r1.dropna().items():
+        if abs(r) <= min_abs:
+            continue
+        side = 1 if r > 0 else -1
+        te = t_entry[t_entry.index.normalize() == d]
+        if te.empty:
+            continue
+        if confirm:
+            s15 = t15[t15.index.normalize() == d]
+            if s15.empty or np.sign(te.iloc[-1] / s15.iloc[-1] - 1) != side:
+                continue
+        decision = d + pd.Timedelta(hours=eh, minutes=em)
+        av = a15[a15.index <= decision - pd.Timedelta(minutes=15)]
+        rows.append(dict(time=decision, side=side, atr=float(av.iloc[-1]) if len(av) else np.nan))
+    return pd.DataFrame(rows, columns=["time", "side", "atr"])
+
+
+STRATEGIES.update({
+    "intraday_mom":            lambda d: intraday_momentum(d),
+    "intraday_mom_confirm":    lambda d: intraday_momentum(d, confirm=True),
+    "intraday_mom_big":        lambda d: intraday_momentum(d, min_abs=0.003),
+    "intraday_mom_big_conf":   lambda d: intraday_momentum(d, min_abs=0.003, confirm=True),
+    "momo_breakout_5m_z2":     lambda d: momentum_breakout(d, 5, vol_z=2.0),
+    "momo_breakout_15m":       lambda d: momentum_breakout(d, 15, lookback=8),
+})

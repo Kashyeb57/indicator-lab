@@ -20,10 +20,16 @@ from lab.odte import STRATEGIES
 from lab.scalp import ScalpRules, simulate, summary
 
 DATA = Path(os.environ.get("ODATA", ROOT / "data" / "alpaca"))
-SYMS = ["SPY", "QQQ", "IWM"]
+SYMS = os.environ.get("SYMS", "SPY,QQQ,IWM").split(",")
 SPLIT = pd.Timestamp("2024-01-01")
 EXITS = {f"tgt{t}_stop{s}_{m}min": dict(tgt_atr=t, stop_atr=s, max_minutes=m)
          for (t, s), m in itertools.product([(1.0, 1.0), (1.5, 1.0), (2.0, 1.0), (1.0, 0.5)], [15, 30])}
+EXITS["hold_to_1555"] = dict(tgt_atr=99, stop_atr=99, max_minutes=30)            # pure time exit
+EXITS["hold_to_1555_ITM2"] = dict(tgt_atr=99, stop_atr=99, max_minutes=30, otm_strikes=-2)
+EXITS["tgt1.5_stop1.0_30min_ITM2"] = dict(tgt_atr=1.5, stop_atr=1.0, max_minutes=30, otm_strikes=-2)
+if os.environ.get("EXIT_SET") == "small":
+    EXITS = {k: EXITS[k] for k in ["tgt1.5_stop1.0_30min", "tgt2.0_stop1.0_30min", "hold_to_1555",
+                                    "hold_to_1555_ITM2", "tgt1.5_stop1.0_30min_ITM2"]}
 
 
 def load(sym, part):

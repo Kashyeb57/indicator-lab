@@ -54,7 +54,7 @@ def test_one_trade_at_a_time():
     assert list(t["entry_time"]) == [df.index[5], df.index[50]]
 
 
-@pytest.mark.parametrize("name", ["sats_orig_3m", "sats_pro_3m_vwap", "orb15", "vwap_pullback_3m", "momo_breakout_3m"])
+@pytest.mark.parametrize("name", ["sats_orig_3m", "sats_pro_3m_vwap", "orb15", "vwap_pullback_3m", "momo_breakout_3m", "intraday_mom_confirm"])
 def test_odte_strategies_no_lookahead(name):
     """Changing prices after a cutoff must not change earlier decisions."""
     from lab.odte import STRATEGIES

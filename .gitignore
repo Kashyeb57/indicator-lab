@@ -11,3 +11,4 @@ pip.log
 pip.err
 live.log
 live.err
+research/*.csv.gz

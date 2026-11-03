@@ -4,6 +4,30 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (0DTE research) — DECISION LOG
+Data: Alpaca SIP 1-min, SPY/QQQ/IWM 2019-01 -> 2026-11. DEV = 2019-2023, HOLDOUT = 2024+.
+Option P&L: lab/options.py model (BS, IV = 1.15x 5-day realized vol, half-spread $0.01 SPY/QQQ, $0.015 IWM, $0.65/contract).
+- SPY dev, 12 strategies x 8 exits: ALL lose. SATS orig 3m: -$5.2/contract/trade, 11 trades/day.
+- SATS signals are indistinguishable from RANDOM entries on the underlying (avg R -0.016 vs -0.018,
+  same target/stop hit rates). The -7%/trade is the cost of buying 0DTE (spread + theta + vol premium).
+- Gao et al. (2018) intraday momentum: loses in 2019-2023 option form.
+- Momentum breakout with volume z>2 (5m) and 15m breakout: positive on SPY dev.
+  ~20 variants were tried on SPY -> multiple-testing risk.
+**Pre-registered confirmation (before running): exactly these two, unchanged, on QQQ + IWM dev years:**
+  A = momo_breakout_5m_z2 + exit hold_to_1555_ITM2 (2 strikes ITM, 30-min time exit)
+  B = momo_breakout_15m + exit tgt1.5_stop1.0_30min (ATM)
+  Pass = positive avg $/contract on BOTH QQQ and IWM. Then one holdout run on 2024+ for all 3 tickers.
+**CONFIRMATION RESULT (`research/odte_confirm.py`): FAIL.**
+  A: QQQ +$3.08 (PF 1.09, 3/5 yrs) but IWM -$0.70 (PF 0.97). B: QQQ -$1.13, IWM -$2.36.
+  SATS original 3m: QQQ -$4.88, IWM -$5.33 per contract per trade (~12 trades/day, 0/5 years positive).
+  -> Holdout (2024+) left UNTOUCHED for future hypotheses. Nothing shipped to the live chart.
+**Conclusion:** no price-only signal tested beats the cost of BUYING 0DTE (spread + theta + vol premium,
+  ~7%/trade for random entries). ITM strikes consistently lost less than ATM.
+**Next idea (needs real option prices):** Alpaca historical option bars (from 2024-02) to (1) check
+  this model against real 0DTE prices and (2) test defined-risk premium SELLING (credit spreads),
+  the other side of the cost buyers pay. Caveat: in this model the seller edge partly comes from the
+  IV = 1.15x realized assumption, so only real prices can answer it.
+
 ## 2026-11-03 — Claude (SATS Pro research) — DECISION LOG (written BEFORE the holdout test)
 Dataset (`research/build_dataset.py`): DEV = MU NVDA AMD TSLA AAPL META COIN SPY QQQ XOM;
 HOLDOUT = MSFT AMZN GOOGL AVGO JPM NFLX IWM SMH CAT UNH. Development used DEV symbols x first 75%
@@ -112,9 +136,3 @@ Next: SL/TP lines on the live chart; paper-trade SATS Pro Core on 1h; port Joyeb
 | sats | yes | yes (MU 3m, bar-for-bar) | scores ±few pts (volume source) |
 | adaptive_macd | no | – | |
 | quant_velocity_hybrid_pro | no | – | |
-
-## 2026-11-03 - Claude (0DTE engine, in progress)
-- Joyeb trades 0DTE SPY/QQQ/IWM options, scalps under 30 min -> buy-and-hold is not the benchmark; calls AND puts count.
-- Built: research/alpaca_download.py (keys from private .env), lab/options.py (BS 0DTE model, IV = 1.15x realized vol, spread+commission), lab/scalp.py (option scalp simulator on 1-min bars), lab/odte.py (SATS orig/Pro, ORB, VWAP pullback, momentum breakout), research/odte_research.py (dev < 2024, holdout 2024+).
-- Waiting on: Alpaca keys in .env, then download 2019-2026 1-min data and run dev research.
-
