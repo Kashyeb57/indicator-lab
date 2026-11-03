@@ -8,10 +8,11 @@ Every indicator module exposes:
 
 To add one: create lab/indicators/<name>.py with those four things and add it to REGISTRY.
 """
-from . import sma_cross
+from . import sats, sma_cross
 
 REGISTRY = {
-    "sma_cross": sma_cross,   # example/template — replace with your own indicators
+    "sats": sats,             # Self-Aware Trend System (WillyAlgoTrader) port
+    "sma_cross": sma_cross,   # example/template
 }
 
 

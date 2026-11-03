@@ -97,8 +97,10 @@ const $ = id => document.getElementById(id);
 function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
 function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
 
+const qs = new URLSearchParams(location.search);   // e.g. /?sym=MU&tf=3m&ind=sats
 const state = {
-  symbol: load("sym", "MU"), tf: load("tf", "3m"), ind: load("ind", ""),
+  symbol: (qs.get("sym") || load("sym", "MU")).toUpperCase(), tf: qs.get("tf") || load("tf", "3m"),
+  ind: qs.has("ind") ? qs.get("ind") : load("ind", ""),
   wl: load("wl", DEFAULT_WL), lastTime: null, key: null,
 };
 
@@ -132,8 +134,8 @@ function render(d, full) {
     let i = 0;
     for (const [name, pts] of Object.entries(d.lines || {})) {
       const lower = d.pane === "lower";
-      const s = chart.addLineSeries({ color: LINE_COLORS[i++ % LINE_COLORS.length], lineWidth: 2,
-        priceLineVisible: false, lastValueVisible: true, title: name,
+      const s = chart.addLineSeries({ color: (d.colors || {})[name] || LINE_COLORS[i++ % LINE_COLORS.length], lineWidth: 2,
+        priceLineVisible: false, lastValueVisible: false, title: "",
         priceScaleId: lower ? "osc" : "right" });
       if (lower) chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.72, bottom: 0.02 } });
       s.setData(pts);

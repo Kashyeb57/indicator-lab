@@ -1,0 +1,40 @@
+=== 1. SIGNAL QUALITY (original script) ===
+signals: 4291   reversed within 3 bars (whipsaw): 15%   avg next-10-bar move in signal direction: +8.9 bps   hit rate: 51%
+char-flip signals (fired without a price break): 59 (1%), avg move +22.7 bps, whipsaw 24%
+
+=== 2. DOES THE SCORE PREDICT ANYTHING? (avg next-10-bar move, bps, by score bucket) ===
+ORIGINAL score
+              n  avg_bps   hit  whipsaw
+bucket                                 
+(0, 20]     967     -8.5  49.1     18.6
+(20, 30]   1195      9.5  50.5     17.1
+(30, 40]   1345     22.5  52.3     12.8
+(40, 100]   784      6.1  49.6     11.9
+  correlation(score, move): +0.020
+
+FIXED score (momentum/break measured WITH the signal)
+              n  avg_bps   hit  whipsaw
+bucket                                 
+(0, 20]     367     31.9  49.9     15.3
+(20, 30]    726     18.1  53.6     16.8
+(30, 40]    944    -30.0  46.6     17.6
+(40, 100]  2254     18.5  51.5     13.5
+  correlation(score, move): +0.009
+
+=== 3. BAND WIDTH (median, in raw ATRs): choppy (ER<0.25) vs trending (ER>=0.5) ===
+    width_chop  width_trend
+tf                         
+1h        1.25          1.4
+
+=== 4. STOP-AND-REVERSE BACKTEST, all symbols (fees+slippage 3bps/side) ===
+                    median_ret  median_sharpe beats_original  trades    win
+tf variant                                                                 
+1h combo                -36.06          -0.24           3/10    2611  37.66
+   confirm_2_bars       -28.16           0.04           3/10    4034  37.47
+   no_char_flip         -36.13          -0.10           8/10    4264  37.62
+   no_chop_shrink       -36.72          -0.12           2/10    2773  38.01
+   original             -36.43          -0.11           0/10    4302  37.70
+   score_fixed>=40      -28.56           0.18           6/10    1485  45.35
+
+buy&hold median return: {'1h': 86.08}
+data spans: {'1h': '2023-12-06 -> 2026-11-03'}

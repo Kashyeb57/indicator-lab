@@ -1,0 +1,47 @@
+=== 1. SIGNAL QUALITY (original script) ===
+signals: 3797   reversed within 3 bars (whipsaw): 24%   avg next-10-bar move in signal direction: -1.6 bps   hit rate: 47%
+char-flip signals (fired without a price break): 22 (1%), avg move -59.0 bps, whipsaw 5%
+
+=== 2. DOES THE SCORE PREDICT ANYTHING? (avg next-10-bar move, bps, by score bucket) ===
+ORIGINAL score
+              n  avg_bps   hit  whipsaw
+bucket                                 
+(0, 20]     923     -1.6  47.7     19.0
+(20, 30]   1311     -3.9  47.4     20.1
+(30, 40]    895      3.9  45.8     26.6
+(40, 100]   668     -4.3  47.5     35.6
+  correlation(score, move): -0.000
+
+FIXED score (momentum/break measured WITH the signal)
+              n  avg_bps   hit  whipsaw
+bucket                                 
+(0, 20]     447     -3.7  47.2     18.1
+(20, 30]    841      3.2  47.8     21.6
+(30, 40]   1040      5.3  47.6     22.1
+(40, 100]  1469     -8.6  46.4     28.7
+  correlation(score, move): -0.025
+
+=== 3. BAND WIDTH (median, in raw ATRs): choppy (ER<0.25) vs trending (ER>=0.5) ===
+     width_chop  width_trend
+tf                          
+15m        1.26         1.41
+5m         0.94         1.10
+
+=== 4. STOP-AND-REVERSE BACKTEST, all symbols (fees+slippage 3bps/side) ===
+                     median_ret  median_sharpe beats_original  trades    win
+tf  variant                                                                 
+15m combo                  1.26           0.32           7/10     605  39.31
+    confirm_2_bars       -10.70          -1.77           5/10    1034  34.80
+    no_char_flip         -10.76          -0.75           3/10    1127  33.62
+    no_chop_shrink         7.50           1.27           9/10     643  41.60
+    original              -9.42          -0.86           0/10    1131  33.32
+    score_fixed>=40        5.57           0.96           9/10     337  43.70
+5m  combo                -19.65          -6.77           6/10    1522  31.32
+    confirm_2_bars       -14.82          -3.12           8/10    2425  30.02
+    no_char_flip         -24.95          -4.52           1/10    2675  30.35
+    no_chop_shrink       -23.46          -6.62           5/10    1592  31.21
+    original             -24.95          -4.47           0/10    2677  30.35
+    score_fixed>=40      -10.50          -3.50           6/10     584  38.59
+
+buy&hold median return: {'15m': -2.11, '5m': -13.28}
+data spans: {'5m': '2026-09-23 -> 2026-11-03', '15m': '2026-08-11 -> 2026-11-03'}

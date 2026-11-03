@@ -4,6 +4,34 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (SATS port + diagnosis)
+**Done**
+- `lab/indicators/sats.py`: faithful port of "Self-Aware Trend System [WillyAlgoTrader]" v1.12.0
+  (Pine source in `pine/sats_v1.12.0.pine`). **Parity: matches Joyeb's TradingView MU 3m labels
+  bar-for-bar on 2026-11-02/03** (same bars; scores within a few points — Yahoo vs TV volume).
+- Shown on the live chart with "BUY 23"-style labels (`/?sym=MU&tf=3m&ind=sats`).
+- `research/sats_diagnose.py`: signal-quality study, 10 symbols, 5m/15m (Yahoo, ~6–12 weeks)
+  and 1h (2023-12 -> 2026-11). Costs 3 bps/side.
+
+**Findings (why signals "feel wrong")**
+1. Every SuperTrend flip prints a signal. The score is display-only (never filters).
+2. The score doesn't predict anything: correlation with the next-10-bar move ~0.00 (5m/15m),
+   +0.02 (1h) over ~8,000 signals. On 5m, 40+ scores whipsaw MORE (36% vs 19%).
+3. Score bug: momentum part rewards price moving AGAINST the signal (close[3]-close for a BUY);
+   "break" part measures distance on the wrong side of the band. Fixing it (fix_score_direction)
+   still doesn't make the score predictive.
+4. Bands are tight (~1x ATR on <=5m because Auto picks the Scalping preset) and do NOT widen in
+   chop (5m: 0.94 ATR in chop vs 1.10 in trend) — efficiency-weighted ATR shrinks ATR in chop,
+   cancelling the TQI widening. 24% of 5m signals are reversed within 3 bars.
+5. Char-flip signals (no price break) are rare (~1%): -59 bps avg on 5m/15m, +23 bps on 1h — mixed.
+6. As stop-and-reverse it lost after costs everywhere tested (median: 5m -25%, 15m -9%,
+   1h -36% vs buy&hold +86%). Quick fixes that helped on 15m did NOT hold on 2y of 1h data.
+
+**Next**
+- Test it the way it's meant to trade: its own SL + TP1/2/3 scale-out + timeout (needs exit
+  simulator — roadmap item 1), long-only, and with a higher-timeframe trend filter.
+- Port Joyeb's own indicators (Quant Velocity Hybrid Pro, Adaptive MACD).
+
 ## 2026-11-03 — Claude (day-trader-skill as feature source)
 **Done**
 - Cloned github.com/Jakeschincariol/day-trader-skill to `Projects/day-trader-skill`, audited
@@ -60,5 +88,6 @@ Newest entry on top. Every assistant adds an entry before stopping.
 ## Parity status
 | Indicator | Ported | Matches Pine | Notes |
 |---|---|---|---|
+| sats | yes | yes (MU 3m, bar-for-bar) | scores ±few pts (volume source) |
 | adaptive_macd | no | – | |
 | quant_velocity_hybrid_pro | no | – | |

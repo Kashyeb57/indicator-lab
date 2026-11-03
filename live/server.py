@@ -73,9 +73,11 @@ def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Quer
         out["markers"] = [m for m in marks if m["time"] >= _t(df.index[-limit:][0])]
         out["position"] = float(sig.iloc[-1])
         df_tail = df.iloc[-limit:]
-        out["lines"] = {c: [{"time": _t(ts), "value": _num(v)} for ts, v in lines[c].loc[df_tail.index].items()
-                            if _num(v) is not None] for c in lines.columns}
+        # NaN -> whitespace point (time only) so the chart shows a gap instead of joining segments
+        out["lines"] = {c: [({"time": _t(ts), "value": _num(v)} if _num(v) is not None else {"time": _t(ts)})
+                            for ts, v in lines[c].loc[df_tail.index].items()] for c in lines.columns}
         out["pane"] = getattr(ind, "PANE", "price")
+        out["colors"] = getattr(ind, "COLORS", {})
 
     df = df.iloc[-limit:]
     out["bars"] = [{"time": _t(ts), "open": _num(r.open), "high": _num(r.high), "low": _num(r.low),
