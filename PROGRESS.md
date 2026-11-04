@@ -20,6 +20,77 @@ Newest entry on top. Every assistant adds an entry before stopping.
 **Cleanest remaining tests:** (1) Alpaca 2024-01 -> 2025-12 for SPY QQQ IWM AMD for any NEW intraday strategy
 chosen on 2019-2023 (MU 2025-2026 is partly seen); (2) forward data from 2026-11-04 on (paper trading) = fully clean.
 
+## 2026-11-03 — Codex (stocks-in-play research plan; no holdout test)
+Objective: determine whether a point-in-time universe selected for unusually high
+activity adds stock-trading edge within a 30-minute holding period. A paper's
+all-day exit and broad-universe performance do not establish this result.
+
+### Universe and acquisition plan
+- Obtain a point-in-time, delisting-inclusive US common-stock master with listing
+  and delisting dates, identifiers, exchange, ticker changes, share class and
+  corporate actions. Alpaca's current active/inactive asset endpoint can seed a
+  feasibility list, but is not established to be a complete historical universe.
+  If the historical security master is unavailable, mark the experiment
+  survivor-biased and exploratory; do not call it a clean confirmation.
+- Use Alpaca historical 1-minute SIP stock bars, with explicit end no later than
+  2023-12-31 for development. Batch symbols and bounded date windows; follow
+  next_page_token until exhausted, respecting rate-limit headers and recording
+  failed/missing symbols. Existing research/alpaca_download.py defaults to now,
+  so DO NOT run it for this study until it gains a tested hard end-date guard.
+  First do a small dev-only feasibility and storage/rate-limit estimate; no bulk
+  download or spending has been authorized by this plan.
+- Keep raw data and security-master snapshots in gitignored data/, locally only;
+  store manifest with source/feed, request dates, adjustment, as-of mapping,
+  symbols, listing interval, retrieval timestamp, hashes, coverage and failures.
+  Keep credentials private. SIP and IEX volume differ; do not silently substitute
+  IEX. Use a consistent split/volume adjustment policy and audit split dates.
+- Source links:
+  https://docs.alpaca.markets/us/reference/stockbars
+  https://docs.alpaca.markets/us/v1.4.2/reference/get-v2-assets-1
+  https://docs.alpaca.markets/us/docs/market-data-faq
+
+### Development design (not yet a selected finalist)
+- Day-by-day, using only information available at the time: eligible historical
+  common stocks with a trailing price/liquidity screen; compare the first 5-minute
+  volume with the same 5-minute period of prior sessions. Rank eligible stocks,
+  examine the top names, and test explicitly defined opening-range breakouts and
+  SATS signals separately. 1-minute path, decision after completed bar, next
+  feasible open, no overnight positions, max 30-minute hold; realistic stop
+  gaps, adverse stop/target ordering, position limits and multiple cost levels.
+- Compare each signal with repeat-seeded random entries from the same eligible
+  universe, same day/time bucket, side and comparable activity/liquidity regime;
+  both arms use identical entry/exit and cost rules. Report coverage, exclusions,
+  trade counts, matched baselines, expected return per trade, net P&L, drawdown
+  and per-year/ticker breakdowns. Include lab/scalp.py modeled option P&L as a
+  secondary diagnostic only, clearly labeled model and assumptions.
+- Develop on 2019-2023 with expanding chronological folds and freeze the exact
+  signal, data universe, rules, baseline, costs and one candidate before any
+  holdout; no selection from 2024+ performance. Guard boundary as-of dates,
+  indicator warmup and stop labels against leakage. Study shares and option costs
+  independently; model returns cannot validate actual option execution.
+
+### Proposed confirmation pass rule (recorded before any holdout)
+Fix candidate and exact eligible universe in a dated finalist entry BEFORE
+confirmation. Primary outcome is mean stock bps per trade after 6 bps round trip,
+with daily-clustered bootstrap over complete trading days. The candidate passes
+only if ALL hold: at least 200 completed trades across at least 50 distinct stocks;
+positive mean net bps; positive mean net bps in each calendar year evaluated;
+95% lower bootstrap bound > 0 for net bps AND for its difference from the
+matched-random mean; mean net bps remains positive under 12 bps round-trip cost.
+Freeze random seeds, resampling count and simulation/coverage details in the
+finalist entry. Report all results including failures and no-trade days. If the
+historical universe, data quality or minimum sample cannot be established, report
+inconclusive rather than pass. This is a proposed screen, not a profitable-trading
+claim; any later change requires a new, unexamined test period.
+
+The exposure log controls interpretation: 2024-2025 for existing tickers has
+partial prior exposure (including Quant Velocity and aggregate SATS), and MU
+2025-2026 partly seen. A broader universe during those dates is NOT automatically
+a wholly unseen market period. Identify per-symbol and cross-study overlap in the
+finalist entry; reserve truly forward data as the cleanest independent check.
+No data was downloaded, no credentials read, no 2024+ bars examined, and no
+finalist or holdout selected in this planning step.
+
 ## 2026-11-03 — Codex (external filter research + same-clock volume exploration)
 - Reviewed Zarattini, Barbon and Aziz's 5-minute opening-range breakout / stocks-in-play
   paper (https://www.alexandria.unisg.ch/server/api/core/bitstreams/3c2989c4-688d-4d78-8a71-f02690990d51/content),
