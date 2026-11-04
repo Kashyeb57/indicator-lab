@@ -83,3 +83,54 @@ def quotes(symbols: list[str]) -> list[dict]:
         return out
 
     return _cached(("quotes", tuple(symbols)), 20, load)
+
+
+def _rvol_from_5m(df: pd.DataFrame, lookback: int = 20) -> dict:
+    """Relative volume from 5-minute bars (regular session).
+    rvol      = today's cumulative volume up to the latest bar / average cumulative volume up to the
+                same time of day over the previous `lookback` sessions
+    rvol_open = today's 09:30-09:35 volume / average of that bar over the previous `lookback` sessions
+    """
+    if df.empty:
+        return {"rvol": None, "rvol_open": None}
+    day = df.index.normalize()
+    tod = df.index.hour * 60 + df.index.minute
+    today = day.max()
+    t_now = tod[day == today].max()
+    cum = df["volume"].groupby(day).cumsum()
+    upto = cum[tod <= t_now].groupby(day[tod <= t_now]).last()
+    prev = upto[upto.index < today].tail(lookback)
+    first = df["volume"][tod == 570].groupby(day[tod == 570]).sum()
+    prev_first = first[first.index < today].tail(lookback)
+    out = {"rvol": None, "rvol_open": None, "asof": f"{t_now // 60:02d}:{t_now % 60:02d}"}
+    if today in upto.index and len(prev) >= 5 and prev.mean() > 0:
+        out["rvol"] = float(upto[today] / prev.mean())
+    if today in first.index and len(prev_first) >= 5 and prev_first.mean() > 0:
+        out["rvol_open"] = float(first[today] / prev_first.mean())
+    return out
+
+
+def rvol(symbol: str) -> dict:
+    def load():
+        raw = yf.Ticker(symbol).history(period="30d", interval="5m", auto_adjust=True, prepost=False)
+        if raw.empty:
+            return {"rvol": None, "rvol_open": None}
+        raw.index = raw.index.tz_localize(None) if raw.index.tz is not None else raw.index
+        return _rvol_from_5m(raw.rename(columns=str.lower)[["volume"]])
+    return _cached(("rvol", symbol), 60, load)
+
+
+def rvol_many(symbols: list[str]) -> dict:
+    def load():
+        raw = yf.download(symbols, period="30d", interval="5m", auto_adjust=True, prepost=False,
+                          progress=False, group_by="ticker", threads=True)
+        out = {}
+        for s in symbols:
+            try:
+                d = (raw[s] if len(symbols) > 1 else raw).rename(columns=str.lower)[["volume"]].dropna()
+                d.index = d.index.tz_localize(None) if d.index.tz is not None else d.index
+                out[s] = _rvol_from_5m(d)
+            except Exception:
+                out[s] = {"rvol": None, "rvol_open": None}
+        return out
+    return _cached(("rvol_many", tuple(symbols)), 60, load)

@@ -4,6 +4,18 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude ("stocks in play" RVOL test + RVOL badge on live chart)
+`research/rvol_orb.py`, DEV 2019-2023 only, SPY QQQ IWM MU AMD META. Signal at 09:35 in the direction
+of the first 5m candle, bucketed by opening RVOL (first 5m volume / 14-session average).
+- Shares, paper-style (stop 10% daily ATR, hold to close, 6 bps): avg trade -6.2 bps (RVOL<1),
+  -2.1 (1-1.5), -0.3 (>=1.5), +1.25 (>=2, 2/6 symbols, 2/5 years), -6.3 (>=3). Not an edge.
+- Option scalp 30 min: all buckets negative (PF 0.79-0.99); random direction no worse.
+- The paper's edge comes from ranking a broad universe daily (top ~20 of thousands) -> needs a broad
+  universe (Codex is planning it). Not testable on 6 fixed symbols.
+Live chart: RVOL badge next to the symbol ("RVOL 2.3x · open 3.1x", orange >=1.5, red >=3) and an RVOL
+column in the watchlist (Yahoo 5m, last 20 sessions, cached 60s). Information only, not a signal.
+
+
 ## DATA EXPOSURE LOG (what has already been looked at — read before defining any "unseen" test)
 | Data | Period | Symbols | Exposure |
 |---|---|---|---|

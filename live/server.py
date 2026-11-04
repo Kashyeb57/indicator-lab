@@ -104,10 +104,21 @@ def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Quer
     out["last"] = _num(last)
     out["change_pct"] = _num(100 * (last / prev_close - 1)) if prev_close else None
     out["updated"] = pd.Timestamp.now().strftime("%H:%M:%S")
+    try:
+        out.update({k: _num(v) if k != "asof" else v for k, v in feed.rvol(symbol.upper()).items()})
+    except Exception:
+        out["rvol"] = out["rvol_open"] = None
     return out
 
 
 @app.get("/api/quotes")
 def get_quotes(symbols: str):
     syms = [s.strip().upper() for s in symbols.split(",") if s.strip()][:40]
-    return feed.quotes(syms)
+    q = feed.quotes(syms)
+    try:
+        rv = feed.rvol_many(syms)
+        for row in q:
+            row.update(rv.get(row["symbol"], {}))
+    except Exception:
+        pass
+    return q
