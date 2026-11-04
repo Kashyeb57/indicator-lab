@@ -4,6 +4,20 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## DATA EXPOSURE LOG (what has already been looked at — read before defining any "unseen" test)
+| Data | Period | Symbols | Exposure |
+|---|---|---|---|
+| Yahoo 1d | 2010-01 -> 2026-11 | 20-symbol set (incl. MU, AMD as DEV) | SATS Pro: DEV 75% tuned; last 25% + holdout symbols tested ONCE. Fully seen. |
+| Yahoo 1h | 2023-12 -> 2026-11 | same 20 | Fully seen (SATS diagnosis, SATS Pro dev + exam). |
+| Yahoo 5m/15m | 2026-08-11 -> 2026-11-03 | same 20 + MU live | Fully seen (diagnosis, exam, live chart). |
+| Alpaca 1m | 2019-01 -> 2023-12 | SPY QQQ IWM MU AMD | DEV for all intraday work (0DTE strategies, SATS filter ML, Adaptive MACD). |
+| Alpaca 1m | 2024-01 -> 2026-11 | SPY QQQ IWM MU AMD | NOT used to choose/tune any intraday strategy. BUT seen: (a) Quant Velocity results 2024-2026 for META SPY QQQ AMD MU IWM (evaluation only); (b) aggregate SATS win rate printed by sats_filter_data.py over 2019-2026; (c) MU 3m Nov 2-3 2026 (parity check, screenshots, live chart). |
+| Alpaca 1m | 2019-01 -> 2026-11 | META | Quant Velocity check only; Joyeb tuned QV on META ~Feb-May 2026. |
+| Joyeb's own tuning | 2026 | META (QV), MU/IWM 3m (SATS, by eye on TradingView) | Treat 2026 on these as in-sample for his indicators. |
+
+**Cleanest remaining tests:** (1) Alpaca 2024-01 -> 2025-12 for SPY QQQ IWM AMD for any NEW intraday strategy
+chosen on 2019-2023 (MU 2025-2026 is partly seen); (2) forward data from 2026-11-04 on (paper trading) = fully clean.
+
 ## 2026-11-03 — Claude (MS444 folder review: Quant Velocity)
 Details: `research/quant_velocity/README.md`. Joyeb's own backtester run unchanged on Alpaca 5m
 data 2019-2026 for META SPY QQQ AMD MU IWM. Strong Regime on META: net PF < 1 in every year except

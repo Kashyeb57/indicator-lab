@@ -49,6 +49,8 @@ Data on this PC (gitignored): `data/alpaca/` = 1-min SPY QQQ IWM MU AMD META 201
 never print, log or commit them.
 
 ## Research protocol (keep using it)
+- Read the DATA EXPOSURE LOG in PROGRESS.md before calling any period "unseen"; update it whenever you look at new data.
+- Data is local only (gitignored). Work in the local folder; never upload data or .env anywhere.
 - DEV = 2019-2023, HOLDOUT = 2024-01-01 onward. The holdout is still UNUSED for all intraday work.
   Write finalists + pass rule into PROGRESS.md BEFORE running a confirmation or holdout test.
 - Always compare signals against `random_3m` (random entries) on the underlying, and report
