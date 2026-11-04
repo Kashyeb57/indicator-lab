@@ -27,18 +27,33 @@ piece for quant master's applications, so keep code clean and explained.
 
 ## Layout
 ```
-lab/data.py            download + cache OHLCV (yfinance), or load your own CSV
-lab/backtest.py        engine: signal -> next-open fills, fees, slippage, trade list
-lab/metrics.py         scorecard (Sharpe, Sortino, max DD, win rate, profit factor…)
-lab/walkforward.py     grid search + walk-forward out-of-sample testing
-lab/indicators/        one file per indicator (DEFAULTS, GRID, compute, signal)
-pine/                  original Pine Script sources (read-only reference)
-run.py                 CLI: backtest / optimize / walkforward
-app.py                 Streamlit backtest dashboard (streamlit run app.py)
-live/                  live chart app: feed.py (data), server.py (FastAPI), static/index.html
-start_live.bat         double-click to start the live app at http://localhost:8600
-tests/                 engine + no-look-ahead tests
+lab/data.py              Yahoo download + cache (daily/hourly research)
+lab/backtest.py          position-based engine: signal -> next-open fills, fees, slippage
+lab/metrics.py           scorecard (Sharpe, Sortino, max DD, win rate, profit factor...)
+lab/walkforward.py       grid search + walk-forward
+lab/exits.py             trade simulator: stop, TP1/2/3 thirds, breakeven, timeout, reversal
+lab/options.py           Black-Scholes option model (0DTE + weekly), IV = 1.15x realized vol, spreads
+lab/scalp.py             option scalp simulator on 1-min bars (calls/puts, ATR stop/target, time stop)
+lab/odte.py              intraday signal generators (SATS, ORB, VWAP pullback, breakouts, random)
+lab/indicators/          sats (faithful port, matches TradingView), sats_pro, adaptive_macd, sma_cross
+live/                    live chart app: FastAPI server + TradingView lightweight-charts page
+start_live.bat           start live app -> http://localhost:8600/?sym=MU&tf=3m&ind=sats
+app.py                   Streamlit backtest dashboard
+research/                every study (scripts + results); see PROGRESS.md for what each found
+research/alpaca_download.py   1-min bars from Alpaca into data/alpaca/<SYM>_1m.csv.gz (keys in .env)
+pine/                    original Pine sources (read-only reference)
+tests/                   pytest suite (26 tests) incl. no-look-ahead tests for every indicator
 ```
+Data on this PC (gitignored): `data/alpaca/` = 1-min SPY QQQ IWM MU AMD META 2019-01 -> 2026-11
+(Alpaca SIP). `data/research/` = Yahoo 20-symbol set. `.env` holds ALPACA_API_KEY / ALPACA_SECRET_KEY:
+never print, log or commit them.
+
+## Research protocol (keep using it)
+- DEV = 2019-2023, HOLDOUT = 2024-01-01 onward. The holdout is still UNUSED for all intraday work.
+  Write finalists + pass rule into PROGRESS.md BEFORE running a confirmation or holdout test.
+- Always compare signals against `random_3m` (random entries) on the underlying, and report
+  option P&L with lab/scalp.py (0DTE for SPY/QQQ/IWM, weekly + half_spread_pct for single stocks).
+- Joyeb trades 0DTE SPY/QQQ/IWM and MU/AMD options, scalps < 30 min, on 3m charts.
 
 ## Feature source: day-trader-skill (keep the core solid)
 `../day-trader-skill` (github.com/Jakeschincariol/day-trader-skill, MIT) is a parts bin
