@@ -15,8 +15,69 @@ Newest entry on top. Every assistant adds an entry before stopping.
 | Alpaca 1m | 2019-01 -> 2026-11 | META | Quant Velocity check only; Joyeb tuned QV on META ~Feb-May 2026. |
 | Joyeb's own tuning | 2026 | META (QV), MU/IWM 3m (SATS, by eye on TradingView) | Treat 2026 on these as in-sample for his indicators. |
 
+**2026-11-03 parsing exposure:** the Codex volatility study loaded a chunk spanning early 2024 for SPY, QQQ, IWM, MU and AMD, then discarded all 2024+ rows before analysis; see study entry below. No post-2023 values or outcomes were reported.
+
 **Cleanest remaining tests:** (1) Alpaca 2024-01 -> 2025-12 for SPY QQQ IWM AMD for any NEW intraday strategy
 chosen on 2019-2023 (MU 2025-2026 is partly seen); (2) forward data from 2026-11-04 on (paper trading) = fully clean.
+
+## 2026-11-03 — Codex (external filter research + same-clock volume exploration)
+- Reviewed Zarattini, Barbon and Aziz's 5-minute opening-range breakout / stocks-in-play
+  paper (https://www.alexandria.unisg.ch/server/api/core/bitstreams/3c2989c4-688d-4d78-8a71-f02690990d51/content),
+  an independent GitHub implementation (https://github.com/hsaeed22058/strategy-backtest),
+  and execution concerns from https://www.reddit.com/r/Daytrading/comments/1x0gv3m/.
+  Paper ranks a broad stock universe by opening 5-minute volume relative to prior
+  openings and frequently exits at session close. Its results are not a 30-minute
+  scalp result. The GitHub implementation discloses universe survivor bias,
+  optimistic stop fills, and does not check the entry bar for a stop.
+- New development-only adaptation: at each signal close compare latest completed
+  5-minute bar volume to the mean of the same clock slot in the previous 20
+  sessions (minimum 15); filter RVOL >=1.5. 2019-2023 Alpaca 1m SPY QQQ IWM MU
+  AMD only, reader stops at first 2024 timestamp before parsing its OHLCV.
+  Test SATS 3m flips and existing 5m volume-z>2 breakout with existing 1.5 ATR
+  target / 1 ATR stop / 30-minute max, 6 bps assumed stock round trip; 3m random
+  same-side, same-day and same half-hour, at or after signal, one seed. Random
+  entries are not matched by RVOL; this and independently imposed position
+  overlap limit comparison. Outputs research/stock_rvol_dev_<SYM>.csv;
+  code research/stock_rvol_dev.py.
+- None of these filtered stock strategies was positive over 2019-2023. AMD breakout
+  filtered: 593 trades, -3.31 bps after costs, 2/5 positive years; matched random
+  568 trades, -4.38 bps; modeled weekly-option P&L -$4.30/contract. Unfiltered
+  AMD breakout: 1,014 trades, -3.00 bps, modeled options -$4.46/contract.
+  SPY breakout filtered: 559 trades, -7.02 bps vs random -6.63; SATS filtered
+  negative on every ticker. These are development explorations, not independent
+  confirmation, and not a replication of the paper's universe, entries or exits.
+- Exposure: 2019-2023 stock data on five symbols used again; previous documented
+  boundary chunk exposure remains. No new 2024+ OHLCV analysis or holdout test.
+  No finalist selected. Next investigate event-specific stock selection and
+  cleaner matched random controls; do not claim an edge from these results.
+
+## 2026-11-03 — Codex (stock volatility regime exploratory study)
+- Development only: Alpaca 1m SPY QQQ IWM MU AMD, 2019-2023. SATS 3m flips and
+  5m volume-z>2 breakout; 1.5 ATR target, 1 ATR stop, maximum 30 minutes,
+  one position per symbol, assumed stock cost 3 bps per side. Compared all,
+  high and low trailing 3m realized-volatility regimes to seeded same-day,
+  same-side random 3m entries after the signal in the same half-hour window.
+- Across all symbols and regimes, mean stock P&L after six bps round trip was
+  negative. Closest was AMD breakout in low volatility: -2.21 bps/trade,
+  87 trades over 5 years, 3/5 positive years; matched random -5.73 bps,
+  76 trades, 1/5 positive years. AMD all-regime breakout -3.00 bps over
+  1,014 trades, 2/5 years positive; random -4.65 bps. Results are exploratory,
+  not walk-forward-selected or a preregistered independent confirmation.
+- Modeled option P&L for AMD low-vol breakout -$4.83/contract, all-regime
+  -$4.46/contract, using existing weekly model and 1.5% half-spread; these are
+  modeled rather than actual option fills. Remaining annual stock and option
+  summaries: research/stock_vol_dev_<SYM>.csv; study: research/stock_vol_dev.py.
+- Random arms preserve signal side and time window but do not exactly match
+  volatility regime or individual fills; one random seed, independent position
+  constraints, overlapping events and small low-vol counts limit interpretation.
+  Costs are assumptions. No finalist was selected and no holdout test was run.
+- DATA EXPOSURE: reader used for these runs parsed the first 200,000-row chunk
+  crossing 2024 for each symbol before discarding post-2023 rows; no post-2023
+  OHLCV was displayed, scored, or used in indicators. This is parsing exposure
+  and is not a claim the rows were never loaded. Reader was then changed to stop
+  at the first 2024 timestamp before parsing OHLCV; SPY dev-only load verified.
+- Baseline and post-study pytest: 26 passed. Next: improve random matching and
+  test new hypotheses on dev; only preregister a confirmation if one earns it.
 
 ## 2026-11-03 — Claude (MS444 folder review: Quant Velocity)
 Details: `research/quant_velocity/README.md`. Joyeb's own backtester run unchanged on Alpaca 5m
