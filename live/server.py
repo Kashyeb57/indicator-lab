@@ -98,7 +98,10 @@ def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Quer
     last, prev_close = df["close"].iloc[-1], None
     try:
         daily = feed.bars(symbol.upper(), "1d")
-        prev_close = float(daily["close"].iloc[-2])
+        # previous close = last daily close strictly BEFORE the day of the latest bar
+        # (Yahoo's daily series sometimes doesn't include today's row yet)
+        before = daily[daily.index.normalize() < df.index[-1].normalize()]
+        prev_close = float(before["close"].iloc[-1])
     except Exception:
         pass
     out["last"] = _num(last)
