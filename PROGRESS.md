@@ -4,6 +4,18 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-11-03 — Claude (literature search -> noise-area strategy; PRE-REGISTERED HOLDOUT RUN)
+Searched papers/GitHub/Reddit. Best lead: Zarattini, Aziz & Barbon (2024) "Beat the Market" noise-area
+intraday momentum. Also: Baltussen et al. (JFE 2021) gamma-hedging intraday momentum (needs paid GEX data);
+Beckmeyer et al. (2023) retail 0DTE buyers lose; meta-labeling literature shows small gains.
+Replicated the authors' exact rules (research/noise_area.py). DEV 2019-2023 shares: QQQ Sharpe 1.34, SPY 1.05,
+AMD 1.03 (5/5 years each); IWM, MU negative. Options version loses. As a SATS filter: no improvement.
+Holdout pre-registered (research/noise_area_PREREG.md, commit bc0a0d8), run once: QQQ PASS (Sharpe 1.26,
++9.1% in each of 2024/2025/2026), SPY fail (0.01), AMD fail (0.22). Details: research/noise_area_RESULT.md.
+Next: forward paper-trade the QQQ noise-area strategy in SHARES (not options); add noise bands to live chart.
+DATA EXPOSURE: the noise-area strategy has now SEEN 2024-05 -> 2026-10 for SPY, QQQ, AMD.
+
+
 ## 2026-11-03 — Claude ("stocks in play" RVOL test + RVOL badge on live chart)
 `research/rvol_orb.py`, DEV 2019-2023 only, SPY QQQ IWM MU AMD META. Signal at 09:35 in the direction
 of the first 5m candle, bucketed by opening RVOL (first 5m volume / 14-session average).
