@@ -20,6 +20,35 @@ Newest entry on top. Every assistant adds an entry before stopping.
 **Cleanest remaining tests:** (1) Alpaca 2024-01 -> 2025-12 for SPY QQQ IWM AMD for any NEW intraday strategy
 chosen on 2019-2023 (MU 2025-2026 is partly seen); (2) forward data from 2026-11-04 on (paper trading) = fully clean.
 
+## 2026-11-03 — Codex (SATS paper review and same-clock filter)
+- Read six studies; annotated mechanisms, caveats and candidate adaptations in
+  research/SATS_PAPER_REVIEW.md. Main leads: same-clock intraday persistence;
+  market/sector cross-sectional information; timestamped news and liquidity;
+  and rare extreme-move reversals. Distinguish each paper's horizon, universe
+  and data from a proven 3-minute SATS edge.
+- Exploratory adaptation of Heston, Korajczyk and Sadka (2010): compare each
+  SATS 3m flip with the sign of mean return during the same 30-minute clock
+  interval on the prior 5 trading sessions. Group agree/disagree and unfiltered.
+  Use 2019-2023 Alpaca 1m SPY QQQ IWM MU AMD only, no 2024+ OHLCV parsed;
+  previous five intervals all precede today's decision. Simulate 1.5 ATR target,
+  1 ATR stop, max 30 minutes, stock 6 bps round trip and existing modeled options.
+  Three random seeds; random 3m entries occur at/after signal, on the same day
+  in the same 30-minute interval and side. Independent overlap constraints may
+  alter executed counts; no confidence intervals or independent holdout.
+- Net mean stock bps per trade for agreeing SATS: SPY -6.34 (8,196 trades),
+  QQQ -6.26 (8,205), IWM -6.31 (8,427), MU -5.67 (8,040), AMD -6.01
+  (7,876). All five are negative in each dev year. Random seed means respectively
+  -6.22..-6.04, -5.87..-5.69, -6.18..-6.04, -6.01..-5.65, -5.39..-5.28.
+  Disagreeing signals also negative in every dev year for all five symbols.
+  Agreement modeled option P&L per contract: SPY -$5.46, QQQ -$5.05,
+  IWM -$5.60, MU -$5.79, AMD -$6.89. These are model estimates.
+- No winner, new finalist or confirmation test. Study code
+  research/stock_time_sats_dev.py and per-year stock_time_sats_dev_<SYM>.csv.
+  Stock data reused the already exposed 2019-2023 dev periods; no change to
+  2024+ exposure and no private data uploaded. Next pursue event/news timestamps
+  and/or point-in-time cross-sectional breadth; the existing price-only tests
+  do not establish that either will work.
+
 ## 2026-11-03 — Codex (stocks-in-play research plan; no holdout test)
 Objective: determine whether a point-in-time universe selected for unusually high
 activity adds stock-trading edge within a 30-minute holding period. A paper's
