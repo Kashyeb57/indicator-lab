@@ -1,0 +1,21 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+
+break-even ~40% hit; random 34.2%
+                         rule     n   kept   hit exp R A exp R C avg win R option $/trade  syms better than all SATS
+                     all SATS 86572 100.0% 34.0%  -0.003  +0.010     +1.68          -5.80                          0
+       SATS + SS b1 [current] 31953  36.9% 34.8%  +0.017  +0.035     +1.68          -5.38                          4
+ SATS + 15m SATS trend agrees 38171  44.1% 34.1%  +0.001  +0.021     +1.69          -5.77                          3
+SS b1 + 15m SATS trend agrees 13465  15.6% 34.5%  +0.014  +0.043     +1.68          -5.53                          3
+ SATS + 30m SATS trend agrees 41105  47.5% 33.9%  -0.003  +0.013     +1.66          -6.07                          1
+SS b1 + 30m SATS trend agrees 15082  17.4% 34.2%  +0.011  +0.021     +1.63          -6.02                          1
+  SATS + 1h SATS trend agrees 42238  48.8% 33.7%  -0.001  +0.011     +1.64          -6.04                          1
+ SS b1 + 1h SATS trend agrees 15478  17.9% 34.2%  +0.013  +0.021     +1.61          -5.99                          0
+      SATS + 15m AND 1h agree 25043  28.9% 33.6%  -0.005  +0.008     +1.64          -6.23                          1
+     SS b1 + 15m AND 1h agree  8964  10.4% 33.5%  +0.001  +0.010     +1.61          -6.43                          0
+      SATS + VWAP side agrees 45851  53.0% 34.4%  +0.005  +0.026     +1.70          -5.53                          4
+     SS b1 + VWAP side agrees 16613  19.2% 34.8%  +0.020  +0.045     +1.70          -5.40                          4
+period: dev 2019-01-01..2024-01-01

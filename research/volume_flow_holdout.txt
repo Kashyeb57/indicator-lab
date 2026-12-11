@@ -1,0 +1,21 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+
+break-even ~40% hit; random 34.2%
+                                  rule     n   kept   hit exp R A exp R C avg win R option $/trade  syms better than all-SATS
+                              all SATS 47719 100.0% 33.0%  -0.009  -0.001     +1.63         -12.51                          0
+SATS + SS (same or 1 before) [current] 17687  37.1% 33.7%  +0.005  +0.018     +1.64         -11.33                          4
+                       SATS + OBV turn 14164  29.7% 32.6%  -0.016  -0.014     +1.60         -13.17                          2
+               SATS + SS b1 + OBV turn  9004  18.9% 33.0%  -0.006  -0.008     +1.60         -12.57                          3
+                       SATS + A/D turn 14183  29.7% 32.9%  -0.016  -0.004     +1.65         -11.65                          4
+               SATS + SS b1 + A/D turn  8764  18.4% 33.4%  -0.004  +0.002     +1.65         -11.70                          4
+                   SATS + VW-MACD turn 14215  29.8% 33.6%  -0.005  +0.004     +1.67         -12.48                          4
+           SATS + SS b1 + VW-MACD turn  5128  10.7% 34.4%  +0.015  +0.014     +1.68         -12.86                          3
+                       SATS + CMF sign 23515  49.3% 33.0%  -0.003  +0.008     +1.62         -12.71                          2
+               SATS + SS b1 + CMF sign  8489  17.8% 33.8%  +0.020  +0.042     +1.64         -10.70                          4
+                     SATS + Force sign 31947  66.9% 33.0%  -0.011  +0.000     +1.64         -13.05                          1
+             SATS + SS b1 + Force sign 11592  24.3% 33.8%  +0.009  +0.026     +1.66         -11.53                          3
+period: holdout 2024-01-01..2100-01-01

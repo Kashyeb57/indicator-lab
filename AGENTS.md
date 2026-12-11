@@ -11,6 +11,13 @@ written in TradingView Pine Script) without needing TradingView. Goal: honest,
 bias-free backtests and out-of-sample (walk-forward) results. Also a portfolio
 piece for quant master's applications, so keep code clean and explained.
 
+
+## Joyeb's standing rule (2026-11-03)
+- NO TradingView / Pine Script deliverables. Every indicator or filter we build goes into the LOCAL live chart:
+  add a module in lab/indicators/ (DEFAULTS, GRID, compute, signal, optional markers/COLORS/NOTE/DISPLAY_NAME),
+  register it in lab/indicators/__init__.py so it appears in the Indicator dropdown at http://localhost:8600,
+  run the tests, restart the server, and show it on the chart.
+
 ## Rules
 1. **Read `PROGRESS.md` before doing anything.** It says what's done and what's next.
 2. **Update `PROGRESS.md` before you stop** — what you did, what's half-finished, what's next.
@@ -95,3 +102,8 @@ Copy `lab/indicators/sma_cross.py`, implement `compute()` (the lines) and `signa
 | `nz(x)` | `x.fillna(0)` |
 Note: Pine's `ta.ema`/`ta.rma` seed with an SMA of the first n bars; tiny early
 differences vanish after warm-up — compare parity after ~3×n bars.
+
+
+## Current state (2026-11-05)
+Main view: sats_ehlers_b1 (SATS + SuperSmoother, same bar or 1 before, plus the daily fresh-start signal). Full briefing: .agents/rules/indicator-lab.md. Pine: pine/sats_supersmoother.pine is kept in sync on request.
+

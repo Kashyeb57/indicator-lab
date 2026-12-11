@@ -4,6 +4,148 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## PRE-REGISTRATION 2026-11-09 (evening CT, before any run) — Quant Velocity alone, 3m (Claude, at Joyeb's request)
+Script: research/qv_standalone.py. Faithful port of pine/quant_velocity_quality.pine state machine (identical to the copy he sent) on 3m bars, SPY QQQ IWM MU AMD,
+entries on bars 09:42-15:22, fill next 1-min open, flat 15:55, never overnight. Not checked bar-for-bar against TradingView.
+Versions: `ticks` (as written: 18 / 2.5 ticks) and `atr X` (velocity in 3m ATRs: entry X, exit X*2.5/18), X in 0.1 0.2 0.3 0.4.
+DEV 2019-2023 picks X once: highest mean stock bps after 2 bps round trip among versions with n >= 500. `ticks` is reported but cannot be picked.
+HOLDOUT 2024-01-01 .. 2026-11-03, run ONCE for `atr X` (primary) and `ticks` (secondary) with real option prints (lab/optreal.py, data from Feb 2024).
+PASS (primary) = ALL of: n >= 100; stock mean after 2 bps > 0; real-print option net USD/trade > 0; real-print option net > 0 in >= 3 of 5 symbols.
+CAVEAT: Quant Velocity 2024-2026 was already seen once (5m, his own backtester, evaluation only), and it is only one more rule on a holdout used many times. A pass would only justify adding it to the forward ledger.
+DEV RESULT (recorded before the holdout run; research/qv_standalone_dev_trades.csv.gz): stock bps after 2 bps, n: atr 0.1 -1.60 (22,932); atr 0.2 -1.75 (18,281); atr 0.3 -1.57 (11,581); atr 0.4 -0.65 (6,069); ticks -1.96 (3,258). Modelled options -3.86 to -6.41 USD/trade. **Picked by the rule: atr 0.4** (every version is negative after costs in DEV, so the holdout is expected to FAIL).
+HOLDOUT RESULT (run once, research/qv_standalone_holdout_trades.csv, 7,722 of 7,910 trades priced with real prints): **FAIL.**
+atr 0.4: n=3,341, stock -0.01 bps gross / -2.01 after cost, real option gross -4.96, net -15.28 USD/trade (model -13.71); net > 0 in 0/5 symbols.
+ticks (secondary): n=4,569, stock +0.02 / -1.98 bps, real option gross -4.57, net -22.28 (model -23.76).
+MU is the worst: atr 0.4 gross -20.26 / net -43.99; ticks gross -11.27 / net -54.33 (avg premium 1,394 USD). SPY/QQQ/IWM gross is about zero (+0.9 to -2.1).
+Quant Velocity alone has no stock edge on 3m (0.0 bps) and loses on options. Holdout now USED for it. (The final 'stock by symbol' table crashed after everything was saved; fixed.)
+
+## PRE-REGISTRATION 2026-11-09 14:56 CT — FORWARD LEDGER (Claude; written before the first forward session)
+Joyeb wants stock + options + news automation for the SATS + SuperSmoother chart (pine/sats_supersmoother.pine
+v1.12.0-ss4, identical to the copy he sent). Decision: measure first, on new days, with real option prices;
+no orders. This is the "forward data from 2026-11-04 on = fully clean" test from the exposure log.
+
+**What runs:** `python research/forward_ledger.py` after the close (catches up missed days). It appends every trade
+of three frozen rules to `research/forward_ledger.csv` (append-only; stored rows are never rewritten).
+Rules live in `lab/forward.py` (sha256 430fc89173289a4b3d422f7315f2d934f0dc410175370977def678b23739eb12) and are
+copies of the research scripts; `research/forward_parity.py` shows they reproduce the saved 2024+ trades exactly
+(scalp 17,687 / day_start 1,622 / open_cont 119 trades, every R and model option value identical, 5/5 symbols).
+- `scalp`: SATS flip kept by SuperSmoother 12/26 (turn on the flip bar or 1 before), flip bars 09:42-15:22,
+  exit C (1 ATR stop, 30 min, out by 15:55). = ss_window.py '1 bar before or same'.
+- `day_start`: carried SATS trend + first of the first 2 candles whose body and SuperSmoother slope agree,
+  exit on SATS flip else 15:55. = open_color.py 'up to 2 candles' + 'SS slope agrees' + exit SATS.
+- `open_cont`: |gap| >= 2% + carried SATS trend + first 3m close beyond the 09:30 candle by 10:30,
+  stop = that candle's other extreme, hold to 15:55. = opening_continuation.py 'CONT gap>=2%' exit TD.
+Symbols SPY QQQ IWM MU AMD. Entry = next 1-min open. SATS state rebuilt each run from the fixed date 2026-08-03.
+Forward period starts **2026-11-10** (first session after this entry; 11-04..11-09 were seen on the live chart).
+
+**Options = real prints, not the model** (`lab/optreal.py`, sha256 0df62e424e4b64f29df464a971af2d4f4042161e036f3dcd8e91ff1422121da8):
+ATM listed contract, 0DTE for SPY/QQQ/IWM, the week's last expiry for MU/AMD (same choice as the research), price =
+Alpaca 1-min option trade bars at the entry minute (open) and exit minute (close / open / vwap by exit type),
+a print up to 3 min away accepted, otherwise the trade is reported as unpriced. Alpaca has no historical bid/ask,
+so the spread is still the lab's model: 'net' = real prints minus half_spread() per side; 'gross' = prints only.
+
+**Checkpoint and pass rule (read ONCE, at the 60th forward session, about early Feb 2027):** per arm, 5 symbols pooled,
+- STOCK PASS = n >= 30 AND mean stock result after 2 bps round trip > 0 AND that is > 0 in at least half of the
+  symbols that have >= 5 trades.
+- OPTION PASS = STOCK PASS AND real-print option net USD/trade > 0 on >= 30 priced trades.
+The script prints running numbers before then; they are labelled 'not a verdict'. No rule, symbol, cost or
+checkpoint change after today. Stock result is judged in **basis points of the entry price**, not R.
+Why bps: on the already-reported 2024+ trades the 'price edge' is small in money terms. scalp +0.7 bps/trade,
+day_start +1.0 bps/trade (MU -3.3), open_cont +14.3 bps/trade (AMD +18.9, MU +6.6; n=119). R is in 3m-ATR units
+and weights quiet days more, so +0.11 R is about 1 bp. Expected: scalp and day_start FAIL the stock rule,
+open_cont may pass it but will have only ~10 trades by the checkpoint (then n >= 30 fails and it keeps running).
+
+**Also planned, DESCRIPTIVE only (holdout already used for these rules):** `python research/forward_ledger.py backfill`
+prices the same 1,741 day_start + open_cont 2024+ trades with real option prints, to answer the open question
+'is the option loss real or a model artefact' (model said -6.15 and -39.56 USD/trade). Result goes below.
+New exposure: real option prices 2024-02 -> 2026-11-03 for those trades' contracts (first look at any real option data).
+
+Not done / next: news context per trade (Alpaca news API has timestamps); a real-time paper runner with broker-side
+bracket orders (needs Joyeb's decision: his PC must be on in market hours, and the AGENTS rule 'explicit user
+confirmation per order' would have to become 'owner enable switch'); showing the ledger on the website.
+Tests: tests/test_forward.py (6 new: arm rules, no look-ahead, option print selection, contract choice, fake client).
+
+**BACKFILL RESULT 2026-11-09 (descriptive, research/forward_backfill_trades.csv; real option prints, 1,683 of 1,741 trades priced):**
+USD per contract per trade. 'gross' = prints only, zero spread; 'net' = prints minus the lab's modelled half-spread per side.
+day_start: gross -3.62, net -14.18 (model said -6.20; n=1568). open_cont: gross -21.35, net -47.96 (model -53.78; n=115).
+MU is the worst symbol: day_start gross -31.15, open_cont gross -109.15 (n=51). Positive gross: QQQ day_start +8.83, AMD day_start +3.08,
+AMD open_cont +36.98 (n=52), QQQ/SPY open_cont (n=5, n=3, too few). The option loss is real, not a model artefact: it is there before any spread cost.
+Caveat: net probably overstates MU/AMD spread cost (one live MU ATM weekly quote 2026-11-09 close: 0.27% of premium per side vs 1.5% assumed), so the truth lies between gross and net.
+
+
+## 2026-11-03 — Codex (SATS Lab chart comparison)
+- Added sats_lab as a separate selectable experimental chart indicator. Purple
+  is the best pooled-dev input setting (ATR21, band2.25, effATR on, charFlip on,
+  2-close confirmation, no score gate); gray is original SATS. Markers are dated
+  at confirmation, restricted to completed same-session candles. No claim of
+  profitability or new Pine parity; original SATS remains selectable.
+- Added readable dropdown label and on-chart settings/results note. Reused the
+  existing SATS module; preserved pre-existing noise-area/RVOL changes. No trade
+  execution, new backtest or local holdout inspection in this chart step.
+- Baseline 28 tests; final 31 tests passed, including research-setting marker
+  equivalence, source line equivalence, prefix causality and future/open-bar
+  suppression. Current additional tests/work from the other assistant preserved.
+- User explicitly declined restarting the current port8600 server. It remains
+  running unchanged. The updated app is visible in the built-in browser at
+  http://localhost:8603/?sym=MU&tf=3m&ind=sats_lab (separate preview, PID46120).
+  Browser verified both lines, LAB BUY/SELL markers and experimental label.
+  Temporary startup attempts for ports8601/8602 did not produce listeners;
+  their process cleanup is pending permission. Do not stop the user's 8600 app.
+- Data exposure: rendered the existing Yahoo MU 3m live-chart window and RVOL;
+  already exposed recent period, no 2024+ local Alpaca files inspected.
+- Commit/push of this chart work and prior input study remains pending explicit
+  approval. The port8600 server will need an approved restart to load sats_lab.
+
+
+
+## 2026-11-03 — Codex (pasted SATS input audit + 96-setting dev search)
+- Attachment SHA256 matches original pine/sats_v1.12.0.pine exactly. Read its
+  signal, scoring, band, risk and calibration logic. research/SATS_INPUT_MAP.md
+  explains 75 inputs and which affect actual signals versus display/outcomes.
+  Source unchanged. Auto 3m overrides Custom values with Scalping; score does
+  not gate original confirmedBuy/Sell. Original score's momentum direction is
+  counter to the new signal; experimental minimum score must be evaluated.
+- Bounded factorial, NOT all possible inputs: Custom ATR {10,21}, base band
+  {1.5,2.25,3}, efficiency ATR {on,off}, character flip {on,off}: 24 engines,
+  crossed with confirmation {1,2} and score minimum {0,40}: 96 combinations.
+  Extra confirmation and minimum score are experimental gates. Source close,
+  TQI weights/curve and other engine defaults stay fixed; original pivot SL,
+  TP thirds, Dynamic TP and auto-calibration were not swept. Trade scoring:
+  fixed raw 3m ATR stop 1x, target 1.5x, max 30m; stocks 6 bps round trip.
+- Local 2019-2023 SPY QQQ IWM MU AMD only. All 96 pooled development means
+  negative; even best hindsight c16_confirm2_score0: -5.658 bps over 49,619
+  trades. That means ATR21/base2.25/effATR on/charFlip on/2-close confirmation/
+  no score threshold, not a recommended profitable setting. Best per-symbol
+  configuration also negative on each of the five symbols.
+- Expanding prior-years-only selection, equal ticker weight with >=50 training
+  trades/ticker. Selected keys: 2020 c21_confirm1_score40;
+  2021 c13_confirm1_score40; 2022 c23_confirm2_score40;
+  2023 c16_confirm2_score0. Exact-time stock grid scorer: selected -5.991 bps,
+  original -5.983. Revalidated selected/original/random with lab/scalp.py
+  (allows next available same-day minute if exact bar missing):
+  selected 12,923 trades, -6.064 stock bps, 61.263% nonpositive trades,
+  modeled option -$5.216/contract; original 57,693, -6.005 bps,
+  61.531% nonpositive, modeled option -$5.796. Three random_3m seeds:
+  -6.228/-5.712/-6.016 stock bps, options -$5.769/-$5.714/-$5.821.
+  Random frequency is fixed 4/day, not exactly matched to selected activity.
+  Differences between grid and final scorer reflect missing-minute fill policy;
+  neither supports profitability. Options remain model estimates (weekly +
+  1.5% half-spread for MU/AMD, 0DTE for ETFs). No candidate or holdout selected.
+- Artifacts: research/sats_input_grid.py, sats_input_evaluate.py,
+  sats_input_grid.json, per-symbol sats_input_grid/comparison CSVs,
+  sats_input_walkforward.csv and selection JSON. No raw data uploaded.
+  Exposure: already-seen 2019-2023 reused; reader stops at 2024 timestamp before
+  parsing future OHLCV. No new 2024+ outcome inspection. Current exposure rules
+  must also account for Claude's separate noise-area holdout above.
+- Validation: baseline/final 28 tests passed. Synthetic three-trade path agrees
+  with existing simulator; prefix causality checked at grid corners for signal,
+  score and both confirmation delays. Pine parity claim unchanged (no new port).
+  Existing uncommitted noise-area/live-chart work was preserved.
+- Next: explain the input roles and failed search to Joyeb. Further exit or TQI
+  studies need separately bounded tests; do not ship these as an improved chart
+  signal. Commit/push awaits explicit user approval under toolbox posting rule.
+
+
 ## 2026-11-03 — Claude (literature search -> noise-area strategy; PRE-REGISTERED HOLDOUT RUN)
 Searched papers/GitHub/Reddit. Best lead: Zarattini, Aziz & Barbon (2024) "Beat the Market" noise-area
 intraday momentum. Also: Baltussen et al. (JFE 2021) gamma-hedging intraday momentum (needs paid GEX data);
@@ -383,3 +525,124 @@ Next: SL/TP lines on the live chart; paper-trade SATS Pro Core on 1h; port Joyeb
 | sats | yes | yes (MU 3m, bar-for-bar) | scores ±few pts (volume source) |
 | adaptive_macd | no | – | |
 | quant_velocity_hybrid_pro | no | – | |
+
+## 2026-11-03 - Joyeb's pattern: SATS signals land on Adaptive MACD slope turns (research/macd_slope_sats.py)
+Data: 3m, SPY/QQQ/IWM/MU/AMD, DEV 2019-2023 only (no holdout touched). MACD settings from his TV screenshot (inflection 0.065).
+- Pattern is REAL: 47% of SATS flips are on the same bar as a same-direction MACD slope zero cross (random bars: 10%); 70% within 1 bar (random 29%).
+- The slope cross comes on the same bar or 1 bar BEFORE SATS (median lead 0 bars) -> both measure the same price turn, no useful lead.
+- No edge: hit rate (1.5 ATR before 1 ATR, 30 min): SATS with slope cross in last bar 34.5%, without 33.1%, slope-cross entries alone 34.6%, random 34.2%. Break-even ~40%.
+- Chart: new indicator 'sats_macd' (SATS + Adaptive MACD lower pane, yellow slope-turn dots). Server/front-end now support LINE_PANES, LINE_TYPES (histogram) and osc_markers().
+- 2026-11-03 later: 'sats_macd' now DROPS SATS signals without a same-direction MACD slope zero cross on that bar or the 2 before (keeps ~74%; MU 2023: 3144 of 4232). DEV test of this exact rule (k=2): kept 34.4% hit vs dropped 32.8%, random 34.2% -> no real edge. Slope cross drawn as thin yellow line (new 'vline' line type).
+- 2026-11-04: Joyeb chose SAME-BAR only (SLOPE_LOOKBACK=0) for 'sats_macd'. DEV 2019-2023 (research/macd_slope_samebar.py): keeps 47% of SATS signals, kept hit 34.5% vs dropped 33.5%, random 34.2%, break-even ~40% -> cleaner chart, still no edge.
+- 2026-11-04: 'bad vs weak slope' test (research/macd_slope_strength.py, DEV only, 40,734 same-bar-kept SATS signals): split by turn sharpness (curve), depth below/above zero, prior slope speed, MACD-signal gap, RSI-divergence flag. Every group 33.7-35.6% hit (avg 34.5%, random 34.2%, break-even ~40%). Best combo 34.9%. No slope-strength filter gets close to break-even.
+- 2026-11-04: Ehlers/audio-style filters as the SATS same-bar filter (research/ehlers_filters.py, DEV): EMA MACD kept 34.5% hit, SuperSmoother 12/26 35.0% (best, keeps 26%), Butterworth-2 34.8%, Butterworth-3 33.4%, SS 6/13 34.0%, bandpass 20 34.6%, bandpass 10 34.3%, SS(10) price 34.2%. Turns alone 33.9-34.6%. Lower-lag filters do not lead SATS usefully (median lead 0 to -1 bar). New indicator 'sats_ehlers' (default SuperSmoother 12/26), sats_macd unchanged.
+- 2026-11-04: same filters with lookback 0/1/2 bars (research/ehlers_filters_lookback.py, DEV): every filter x lookback 33.2-35.0% hit (all SATS 34.0%, random 34.2%, break-even ~40%). Best remains SuperSmoother 12/26 same bar 35.0%. Longer lookback keeps more signals and never raises hit.
+- 2026-11-04: do slope filters drop BIG trades? (research/filter_big_trades.py, DEV; BIG = 3 ATR before 1 ATR stop in 30 min, 9.6% of SATS signals). Every rule keeps big trades at ~the same rate as all signals and losers (e.g. SuperSmoother same bar keeps 25.7% of signals, 26.8% of big trades, 25.3% of losers; EMA MACD slope-agrees 86.2% / 87.3% / 86.1%). Filters are not selective -> they cut winners and losers alike.
+- 2026-11-04: WIN SIZE test (research/exit_styles.py, DEV, 1-min execution): 4 filters x 7 exits (tgt1.5/30m, tgt3/60m, hold30/60m, trail 1 ATR, BE+trail1.5, opposite SATS flip). Underlying expectancy is ~0 in every cell (-0.003 to +0.044 R/trade; best SuperSmoother same bar + hold 30m). Letting winners run raises avg win (to +2.5R) but cuts win% so exp R stays ~0. Options lose in every cell (-5.2 to -6.6 USD/contract/trade, PF 0.42-0.59): spread + theta + IV premium. Avg best move within 30 min after a SATS flip = 1.51 ATR.
+- 2026-11-04: audio filter-slope grid (research/slope_designs.py, DEV): low-pass 6/12/18/24 dB/oct x cutoff 6/10/20, MACD at 1-4 poles, roofing, high/low-Q bandpass as SATS same-bar filter. exp R (hold 30m) -0.046..+0.036 (all SATS +0.010); options -5.4..-7.5 USD/trade in every design. Steeper slopes keep fewer signals and do slightly WORSE. sats_ehlers now takes URL settings (&p=kind:lp,poles:4,period:20).
+- 2026-11-04: SuperSmoother same bar + volume/velocity (research/ss_volume.py, DEV): SS alone 22,252 trades hit 35.0% opt -5.18; +volume 8,894 hit 35.3% opt -5.44; +velocity 84 trades hit 46.4% opt -1.04; +volume+velocity 78 trades hit 47.4% opt +0.25 (2/5 years, 1/5 symbols positive) -> too few trades (~3/symbol/year) to trust; noise-level. sats_ehlers gained optional &p=use_volume:1 / use_velocity:1 (default off).
+
+## PRE-REGISTRATION 2026-11-04 09:10 CT - SATS + SuperSmoother same bar + volume + eased velocity (before ANY 2024+ look)
+Script: research/ss_vv.py holdout (run ONCE). Holdout = 2024-01-01 .. end of local Alpaca data. Symbols SPY QQQ IWM MU AMD, 3m SATS flips, decision 09:45-15:25, entry next 1-min open.
+PRIMARY rule (Joyeb's choice): keep SATS flip only if SuperSmoother 12/26 slope turns same way on that bar AND 3m volume > 20-bar avg AND EMA-9 velocity > 0.15 ATR in signal direction.
+SECONDARY (descriptive only): same with velocity > 0.30 ATR.
+Exit: 1 ATR stop, hold 30 min, hard exit 15:55. Options: SPY/QQQ/IWM 0DTE ATM, MU/AMD weekly ATM, lab cost model.
+PASS (primary) = ALL of: n >= 100; option USD/trade > 0; exp R (hold 30m) > 0; option USD/trade > 0 in >= 3 of 5 symbols.
+DEV result already known (2019-2023): primary n=1257, hit 36.6%, exp R +0.065, option -3.79 USD/trade, 0/5 years positive -> expected to FAIL.
+RESULT (holdout 2024-01..2026-10, run once, research/ss_vv_holdout.csv): PRIMARY velocity>0.15 FAILS - n=595, hit 36.8%, exp R +0.036, option -8.17 USD/trade, 1/5 symbols positive.
+Secondary velocity>0.30 (descriptive): n=46, hit 47.8%, exp R +0.098, option +11.47 USD/trade, 3/5 symbols (DEV was n=78, +0.25). Too few trades (124 total over 7.8 years x 5 symbols) - NOT a pass; watch only. Holdout for this rule family is now USED.
+New indicator 'sats_ss_vv' (DISPLAY 'SATS + SuperSmoother + volume + velocity', vel 0.15 default, grey dots = skipped).
+- 2026-11-04: Joyeb asked to drop velocity: 'sats_ss_vv' is now SATS + SuperSmoother same bar + volume > 20-bar avg (DISPLAY 'SATS + SuperSmoother + volume'). Known numbers (ss_vv.py, 'SS + volume'): DEV n=8894 hit 35.3% opt -5.44; holdout n=4956 hit 35.2% opt -10.89.
+- 2026-11-04: SuperSmoother turn window around SATS flip (research/ss_window.py, DEV; turns after the flip = delayed entry): same bar 35.0% hit / +0.044R / -5.18 USD; 1 before 34.8%/-5.38; 1 after 34.8%/-5.37 (45% late); 1 either side 34.7%/-5.46; 2 before 34.6%; 2 after 34.7%; 2 either side 34.5%/-5.57. By offset: -2 33.4%, -1 34.3%, 0 35.0%, +1 34.6%, +2 33.2%. Same bar stays best; widening adds weaker trades.
+- 2026-11-04: SATS + SuperSmoother + Adaptive MACD all same bar (research/ss_macd_combo.py, DEV): BOTH n=12138 (14%) hit 35.2% expR(hold30) +0.045 opt -5.08; SS only 35.0%/-5.18; MACD only 34.6%/-5.47; either 34.6%/-5.43; all SATS 34.0%/-5.80. No year or symbol positive on options. New indicator 'sats_ss_macd'.
+
+## PRE-REGISTRATION 2026-11-04 12:05 CT - SuperSmoother 'same bar OR 1 bar before' (indicator sats_ehlers_b1)
+Script: research/ss_window.py holdout (run ONCE). Holdout 2024-01-01 .. end of local Alpaca data, SPY QQQ IWM MU AMD, 3m SATS flips 09:45-15:25.
+Rule tested: '1 bar before or same' (SuperSmoother 12/26 same-direction slope turn on the SATS bar or the bar before), entry next 1-min open.
+Compared against 'same bar (current)' in the same run. Exit C = 1 ATR stop, hold 30 min; options = lab cost model.
+Question 1 (is it profitable?): PASS only if option USD/trade > 0 AND exp R (hold 30m) > 0. DEV: -5.38 USD, +0.035 R -> expected FAIL.
+Question 2 (does adding 1 bar before cost us?): 'costs almost nothing' holds if holdout hit and exp R of '1 bar before or same' are within 1.0 pt / 0.02 R of 'same bar'. DEV: 34.8% vs 35.0%, +0.035 vs +0.044 R.
+RESULT (holdout, run once, research/ss_window_holdout.csv): Q1 FAIL - '1 bar before or same' n=17687 hit 33.7% exp R +0.018, option -11.33 USD/trade (not profitable). Q2 CONFIRMED - same bar n=12315 hit 33.7% exp R +0.019 opt -11.13; adding 1 bar before keeps 44% more signals at the same hit rate (0.0 pt) and exp R (-0.001). Turns AFTER the flip are worse in holdout (offset +1: 33.1%, -0.012 R). New indicator 'sats_ehlers_b1' (DISPLAY 'SATS + SuperSmoother (same bar or 1 before)'); sats_ehlers default unchanged (before=0).
+- 2026-11-04: volume-flow confirmation (research/volume_flow.py, DEV, 10 rules): best = SATS + SS b1 + VW-MACD turn (same bar or 1 before): n=9321 (10.8%), hit 35.9%, exp R hold30 +0.057, option -4.80 USD/trade, better than all-SATS in 5/5 symbols. OBV/A-D/CMF/Force add ~nothing (34.9-35.2%). Best-of-10 -> expect some luck. New indicator 'sats_ss_vwmacd'.
+
+## PRE-REGISTRATION 2026-11-04 12:30 CT - SATS + SuperSmoother + volume-weighted MACD (indicator sats_ss_vwmacd)
+Script: research/volume_flow.py holdout (run ONCE). Holdout 2024-01-01 .. end of local Alpaca data, SPY QQQ IWM MU AMD, 3m SATS flips 09:45-15:25.
+Rule: keep SATS flip only if SuperSmoother 12/26 turns same way on the SATS bar or 1 before AND VW-MACD (VWMA12-VWMA26) turns same way on the SATS bar or 1 before.
+Exit C = 1 ATR stop, hold 30 min; entry next 1-min open; options = lab cost model.
+Q1 (profitable?): PASS only if option USD/trade > 0 AND exp R (hold 30m) > 0. DEV: -4.80 USD, +0.057 R -> expected FAIL.
+Q2 (does volume add something real?): CONFIRMED if, vs 'SATS + SS (same or 1 before)' in the same holdout run, hit is >= 0.5 pt higher AND exp R (hold 30m) is higher AND option USD/trade is better in >= 4 of 5 symbols vs all SATS. DEV: +1.1 pt, +0.022 R, 5/5.
+Note: picked as best of 10 rules on DEV -> some luck expected.
+RESULT (holdout, run once, research/volume_flow_holdout.csv): Q1 FAIL - SATS+SS b1+VW-MACD n=5128 hit 34.4% exp R +0.014 option -12.86 USD/trade. Q2 NOT CONFIRMED - vs SS b1 (33.7%, +0.018 R, -11.33): hit +0.7 pt (ok) but exp R lower and option worse; better than all-SATS in only 3/5 symbols. Volume-flow lines (OBV, A/D, CMF, Force) add nothing out of sample either. DEV edge was mostly best-of-10 luck.
+- 2026-11-04: higher-timeframe volume flow as filter for 3m SATS+SS b1 (research/volume_htf.py, DEV; last COMPLETED 15m/30m/1h/4h/1d bar): 15 rules (VW-MACD rising, CMF>0, OBV>EMA20) all 34.0-35.2% hit, exp R +0.017..+0.046, options -5.18..-6.01 (SS b1 alone 34.8%, +0.035, -5.38). Best 15m VW-MACD rising 35.2% / -5.21 -> noise-level. Holdout NOT used (nothing worth confirming).
+- 2026-11-04: pine/sats_supersmoother.pine (SATS v1.12.0 + SuperSmoother b1 filter + scalp exit + oscillator pane, one script, force_overlay) VERIFIED vs local sats_ehlers_b1 (research/verify_pine_parity.py, bar-by-bar Pine re-implementation): SuperSmoother values identical (max diff 0), turn bars identical, kept SATS signals identical on MU 2023 / SPY 2021 / QQQ 2024 / AMD 2019 (window OFF = default). Pine scalp engine DEV: 31,994 trades, win 36.6%, avg +0.028 R (research +0.035 R with 1-min entry). Not compiled in TradingView by Claude.
+- 2026-11-04: trade only WITH the bigger trend (research/trend_align.py, DEV; completed 15m/30m/1h SATS trend, 15m+1h, VWAP side): no help. All SATS 34.0% / -5.80; with-15m 34.1% / -5.77; with-1h 33.7% / -6.04; 15m AND 1h 33.6% / -6.23 (WORSE); VWAP side 34.4% / -5.53. On top of SS b1: 33.5-34.8% vs SS b1 alone 34.8%. Counter-trend signals do as well as with-trend ones. Holdout NOT used.
+- 2026-11-04: 200 EMA Filtered Parabolic SAR (protected TV script, rebuilt from description: SAR flip + EMA200 side + ADX>20; lab/indicators/psar_ema200.py; research/psar_research.py DEV): standalone 17,094 trades, own exit (SAR flip back) win 40.0% exp R -0.008 opt -6.83; with our exit C exp R +0.031 opt -5.32; ADX>25 +0.046 / -4.95. As SATS filter (EMA200+ADX) +0.015 / -5.63; SS b1 + EMA200+ADX +0.036 / -5.37 (= SS b1 alone). No symbol positive on options. Holdout NOT used. Added 'dots' line type for SAR on the live chart.
+- 2026-11-05 FIX (sats_ehlers / sats_ehlers_b1): a SATS flip dropped by the SuperSmoother filter used to vanish, leaving the chart on a stale LONG/SHORT (MU 2026-11-05: chart said LONG from 11-04 15:48 BUY through a -13% gap-down crash; SATS had flipped SELL 15:54, dropped). Now: dropped flip = grey dot, and if it is against the current kept position the signal goes FLAT. Kept-signal logic unchanged (Pine parity unaffected). Test added; 45 pass.
+
+## PRE-REGISTRATION 2026-11-05 11:15 CT - Opening continuation (gap + carried SATS trend + first-candle break)
+Script: research/opening_continuation.py holdout (run ONCE). Holdout 2024-01-01 .. end of local data, SPY QQQ IWM MU AMD, one trade/symbol/day.
+PRIMARY: 'CONT gap>=2%' + exit TD: |gap| >= 2%, gap direction == SATS trend on the last bar before the open == direction of the first 3m close beyond the 09:30 candle (09:33-10:30); entry next 1-min open; stop = first candle's other extreme; hold to 15:55.
+PASS (primary) = ALL of: n >= 30; exp R > +0.10; exp R > 0 in >= 2 of 3 holdout years (2024, 2025, 2026).
+Options are SECONDARY (reported, not required): DEV option +3.09 USD/trade but only because of 3 trades (-5.37 without them).
+SECONDARY (descriptive): 'CONT gap>=2%' exit C; 'CONT gap>=1%' exit C; ORB control.
+DEV (2019-2023): primary n=113, win 41.6%, exp R +0.501 (4/5 years > 0), option +3.09.
+RESULT (holdout, run once, research/opening_continuation_holdout.csv): PRIMARY PASSES ON THE UNDERLYING - n=119, win 40.3%, exp R +0.282 (2024 +0.299, 2025 +0.391, 2026 +0.165: 3/3 years > 0). Options as modeled FAIL: -39.56 USD/trade (MU weekly -146; AMD +31.9), and positive only via 3 trades. Exit C version fails (-0.165 R) -> the edge needs the trend-day hold, not a 30-min scalp. gap>=1% TD +0.347 R (secondary). First result in this project that holds out of sample on price; option structure still unsolved.
+- 2026-11-05: start BUY/SELL at the open? (research/open_line.py; entry 09:33, one per day). (1) FRESH line = first-candle direction vs (2) CONT = carried SATS direction. DEV exp R: FRESH TD +0.147 / SATS-exit +0.118; CONT TD +0.197 / +0.116. Holdout (descriptive): FRESH +0.095 / +0.023; CONT +0.050 / +0.068; CONT+gap agrees +0.106 / +0.104. Roughly equal, all small, options lose everywhere (-1 to -29 USD). Waiting for the first-candle break with gap >= 2% (opening_continuation.py) is clearly better (+0.28..+0.50 R).
+- 2026-11-05: opening continuation layer added to sats_ehlers (param open_cont, open_gap=0.02), ON in sats_ehlers_b1: 09:30 label (carried SATS trend + gap), first-candle high/low dashed lines, OPEN signal/stop/15:55 exit, active OPEN trade overrides the position banner. Live check MU: 11-05 09:30 'carried SHORT gap -5.4%', OPEN SELL 09:36 (first candle 760.72/746.45); 11-03 OPEN BUY 09:33 -> OPEN STOP 11:21. 47 tests pass.
+
+## PRE-REGISTRATION 2026-11-05 - First-candle body + carried SATS + SuperSmoother slope (Joyeb's opening rule)
+Script: research/open_color.py holdout (run ONCE). Holdout 2024-01-01 .. end of local data, SPY QQQ IWM MU AMD, one trade/symbol/day.
+PRIMARY: wait '1st candle only' + 'SS slope agrees' + exit SATS: SATS trend carried from the last bar before 09:30 (s); first 3m candle body in direction s (red for SHORT, green for LONG) AND SuperSmoother 12/26 slope sign == s on that candle; entry next 1-min open after 09:33; exit when the 3m SATS trend flips against the trade, else 15:55.
+PASS = ALL of: exp R > +0.10; option USD/trade > 0; exp R > 0 in >= 2 of 3 holdout years.
+CAVEAT: holdout already seen descriptively for related opening rules (opening_continuation primary, open_line 'CONT' = carried direction at 09:33 without body/SS condition: +0.068 R SATS exit). This exact rule not evaluated on 2024+.
+DEV: n=2049, win 41.6%, exp R +0.213, option +0.21 USD/trade, 5/5 years, 5/5 symbols. No-SS version: +0.183 R, -0.47 USD.
+RESULT (holdout, run once): PRIMARY FAILS on options - n=1160, win 40.9%, exp R +0.137 (> +0.10 ok), 2/3 years R>0 (ok), option -4.62 USD/trade (FAIL). Price edge holds and SuperSmoother slope helps in both periods (no-SS +0.081 R holdout, +0.183 DEV). Waiting longer than the 1st candle dilutes it. SS turn version: fewer trades, mixed.
+- 2026-11-05: 'fresh start each day' added to sats_ehlers (day_start, day_start_max=2, day_start_ss=1), ON in sats_ehlers_b1 (opening-break layer OFF): SATS trend carried from yesterday + first of the first 2 candles whose body agrees + SuperSmoother slope agrees -> 'SELL day'/'BUY day' label, sets the position until SATS flips. Research = open_color.py 'up to 2 candles + SS slope' (DEV +0.161 R, holdout +0.110 R; options -0.79 / -6.15). MU live: 11-05 SELL day 09:33, 11-03 BUY day 09:30. 49 tests pass.
+- 2026-11-05: Quant Velocity (pine/quant_velocity_quality.pine, saved) as 3rd filter on SATS+SS b1 (research/qv_combo.py, DEV): only 25 trades in 5y, exp R -0.25 (C) / -1.03 (QV exit); variants -0.23..-0.30. Fails - SATS flips at the turn, QV needs momentum already explosive. Chop filters on SATS+SS b1 (research/chop_filter.py, DEV, exit C): baseline +0.035 R; skip if >=1 flip in 30m +0.026, >=2 flips +0.026, CHOP>61.8 +0.031, ER<0.3 +0.023, combo +0.021. Signals IN chop did +0.052 (better). No chop filter helps.
+- 2026-11-05: pine/sats_supersmoother.pine -> v1.12.0-ss4: fresh start each day (BUY day / SELL day, first 2 candles + SS slope, regular-hours chart), FLAT + close SATS trade on a filtered opposite flip, triangle labels with text, grey arrows for skipped. Verified: kept signals identical to local (verify_pine_parity), day-start signals identical (research/verify_day_start.py: MU 2023 115/115, SPY 2021 117/117, AMD 2025 115/115). Not compiled in TradingView by Claude.
+
+## 2026-11-10 SS slope acceleration / late entry (DEV 2019-2023, no holdout used)
+Trigger: MU 11-10 09:39 SATS BUY at the low became a grey dot; the SS turn came 1 bar later (09:42), and price ran 706 -> 742.
+- research/ss_accel.py: "slowing" (SS slope's acceleration pointing the flip's way) is true for 93% of SATS flips, so it filters nothing (34.0% hit, -0.004R). b1 OR slowing = same. b1 alone 34.8%, +0.016R.
+- Flips dropped by b1 whose turn came the NEXT bar showed 39.8% / +0.145R, but that peeks 1 bar ahead.
+- research/ss_late.py (fair version: wait for the turn, enter 1 bar late): 34.3% hit, +0.003R (no edge; 2021 negative). Waiting 2 bars: 32.9%, -0.036R.
+  Flips with no turn by t+2: 27.8% hit, -0.166R. That group is where the b1 filter earns its value.
+- Verdict: keep b1 unchanged. The MU 11-10 miss is the cost of the filter, not a fixable pattern.
+- Also fixed: live/feed.py now calls Yahoo's chart API directly (yfinance 1.7/1.8 returned empty data after ~25 s).
+
+## 2026-11-10 Ehlers lower-lag filters as the SATS slope filter (DEV 2019-2023, no holdout)
+Added lab/filters.py: ultimate_smoother (TASC 2024-04), voss (2019-08), reflex (2020-02). research/ehlers_lowlag.py.
+Hit / avgR (1.5 ATR target, 1 ATR stop, 10 bars) for the b1 window (turn on t or t-1):
+- SuperSmoother 12/26 (current) 34.8% +0.016 | US 12/26 34.2% +0.001 | US 20/40 34.6% +0.008 | US(20) price 34.2% +0.003
+- Voss 20/3 cross 34.8% +0.005 | Voss slope 34.2% -0.004 | Voss 10/2 34.3% -0.001 | Reflex 20 34.4% +0.002 | Reflex 10 33.8% -0.009
+- The flips each one keeps that the SS drops are all negative (-0.008 to -0.024R).
+Verdict: the SuperSmoother stays. Faster filters turn earlier, but they add false turns that cost more than the rescued trades.
+
+## 2026-11-10 Options structure test, main view b1 trades (DEV 2019-2023; holdout not run because every structure lost on DEV)
+research/options_structure.py. Same 31,953 trades, exit 1 ATR stop or 30 min (price avgR +0.035). $/trade per contract or per 100 shares:
+ATM same-day -5.39 | ITM 1 strike -5.22 | ITM 1% same-day -4.87 | ATM weekly -4.90 | ITM 1% weekly -5.21 | ATM next week -5.48 | ITM 1% next week -6.42 | 100 shares -1.59 (SPY -0.17, MU -3.54).
+Verdict: no instrument fixes it. The edge is about 0.035 x a 3m ATR (a few cents/share), smaller than spread + decay.
+The only ideas left are ones with bigger moves per trade (day-start held to the SATS flip, opening continuation held to 15:55).
+
+## 2026-11-10 Bigger-move signals by instrument (research/bigmove_structure.py), DEV 2019-2023
+Day start (exit at SATS flip / 15:55; median hold 12 min): 2814 trades, +0.161R. ATM same-day -0.70, ITM1% same-day -0.72, ITM1% weekly -1.33, 100 shares +0.99 (SPY +3.39, QQQ +5.50, MU -4.34).
+Open continuation (gap>=2%, stop at the first candle's other side, hold to 15:55; median 340 min): 145 trades, +0.555R.
+  ATM same-day +10.67, ITM1% same-day +14.27, ATM weekly +7.78, ITM1% weekly +9.87, ITM1% next week +7.08, 100 shares +21.89. MU negative in every structure.
+
+### PRE-REGISTRATION (written before running the holdout, 2026-11-10 ~10:55 CT)
+Run once: python research/bigmove_structure.py holdout (2024-01-01 onward, SPY QQQ IWM MU AMD, unchanged code).
+Pass for open continuation = ITM 1% same-day $/trade > 0 AND 100 shares $/trade > 0.
+Pass for day start = 100 shares $/trade > 0.
+Note: this signal's holdout was already used once (price passed +0.28R; ATM 0DTE lost -$39 with older code). A pass here is weaker evidence than a first look.
+### HOLDOUT RESULT (run once, 2024-01-01 onward): FAIL for both
+Day start: 1622 trades, +0.110R. 100 shares -4.76 (SPY +6.22, QQQ +15.15, MU -42.39); options -6 to -17. FAIL.
+Open continuation: 144 trades, +0.292R. ITM1% same-day -45.31, 100 shares -33.58 (SPY +190, QQQ +155, AMD +87, IWM -28, MU -187). FAIL.
+SPY/QQQ were positive in both, but picking them now is hindsight. They could only be confirmed on NEW data (paper trading from 2026-11-11 on), never on this holdout.
+
+## 2026-11-11 sats_ehlers_b1 on 5-minute candles (research/ss_window_5m.py = ss_window.py with 5m bars; exits unchanged: 1 ATR(5m) stop, 30 min, options as before)
+PRE-REGISTRATION (before running either period): b1 rule = SS 12/26 turn on the SATS bar or 1 bar before, 5m bars, signals 09:45-15:20.
+The 5m holdout (2024+) is run once together with DEV, with no tuning. A "pass" means b1 exp R C > all-SATS control on BOTH periods. The options $/trade is reported as is.
+RESULT (both periods, run once): FAIL on 5m.
+- DEV: b1 18,404 trades, hit 25.0% (1.5x a 5m ATR within 30 min is harder, so not comparable to 3m's 34%), exp R C +0.017 vs all-SATS +0.004; options -5.86.
+- Holdout: b1 10,015 trades, exp R C -0.009 vs all-SATS -0.007 (the filter adds nothing); options -15.01.
+- On 3m the same rule gave DEV +0.035 / holdout +0.018 (options -5.38 / -11.33). Verdict: stay on 3m; 5m is weaker on every measure.

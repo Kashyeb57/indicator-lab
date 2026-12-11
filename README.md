@@ -1,10 +1,48 @@
 # indicator-lab
 
-Test and improve trading indicators in Python — honest backtests, no TradingView needed.
+**Question:** do the 3-minute chart signals I was watching survive honest testing once option costs are charged?
 
-- **No look-ahead:** signals on bar *t*'s close are filled at bar *t+1*'s open (enforced by tests).
-- **Realistic costs:** fees and slippage on every position change.
-- **Walk-forward testing:** parameters are tuned on past data and judged only on unseen data.
+**Short answer:** no. Across 134,381 signals on SPY, QQQ, IWM, MU and AMD (2019 to 2026), no filter I tried
+beat option costs on held-out data. One stock strategy passed its pre-registered holdout, on QQQ only.
+
+## Rules I held myself to
+- Build and tune on **2019 to 2023** only. **2024 onward is the holdout.**
+- Write the exact pass rule into [PROGRESS.md](PROGRESS.md) **before** running a holdout, and run it **once**.
+- No look-ahead: a signal on bar *t* fills at the next 1-minute open (enforced by tests).
+- Charge option spreads and commissions; later, check the losses against real option trade prints.
+
+## What I tested
+- A Python port of the free TradingView indicator **Self-Aware Trend System** by WillyAlgoTrader (v1.12.0),
+  matched to TradingView's MU 3-minute signals bar for bar on two test days. Credit and license: [NOTICE.md](NOTICE.md).
+- Filters on its signals: Ehlers SuperSmoother, Ultimate Smoother, Voss and Reflex; Adaptive MACD; volume;
+  higher-timeframe trend; opening gaps; 5-minute bars; a walk-forward ML filter (38 features, trained on earlier years only).
+- A replication of Zarattini, Aziz and Barbon (2024) noise-area intraday momentum.
+
+## Results
+A hit = 1.5 ATR in profit before a 1 ATR stop within 30 minutes. Options need about 40% hits to break even.
+
+| Test | Result |
+|---|---|
+| Indicator signals, any filter (DEV) | 33 to 36% hits; random entries 34% |
+| Walk-forward ML filter (DEV) | out-of-sample AUC 0.52; top decile still loses on options |
+| SuperSmoother filter, 3m (holdout) | small price edge (+0.018 R), options -$11.33 per trade |
+| Day-start rule (holdout) | price edge held (+0.110 R); shares and options lose: FAIL |
+| Opening continuation, gap of 2% or more (holdout) | +0.292 R on price, 1%-in-the-money options -$45.31 per trade: FAIL |
+| Same filter on 5-minute bars (holdout) | FAIL |
+| Day-start rule, real option prints (2024+, descriptive) | -$3.62 per contract before spread, -$14.18 after (1,568 trades) |
+| Noise-area momentum, shares (holdout) | QQQ PASS (Sharpe 1.26), SPY and AMD fail |
+
+Every result, pre-registration and data-exposure note is in [PROGRESS.md](PROGRESS.md).
+
+## Forward test
+Three frozen rules (scalp, day start, opening continuation) were pre-registered on 2026-11-09 to be judged only on
+sessions from 2026-11-10 on, priced with real option trades, and read once at the 60th session (about Feb 2027).
+Rules and pass criteria: top of [PROGRESS.md](PROGRESS.md). Run `python research/forward_ledger.py` after the close;
+it catches up missed days.
+
+## Data
+No market data is in this repository. Download 1-minute bars with `research/alpaca_download.py` (needs your own
+Alpaca keys in `.env`, see `.env.example`) into `data/alpaca/`.
 
 ## Setup (Windows PowerShell)
 ```powershell
@@ -30,7 +68,13 @@ python run.py walkforward sma_cross SPY --plot # out-of-sample — the number to
 ```
 Options: `--interval 1d|1h|15m…`, `--fee-bps`, `--slippage-bps`, `--start`, `--end`.
 
-## Working with AI assistants
-See [AGENTS.md](AGENTS.md) for the rules and [PROGRESS.md](PROGRESS.md) for where things stand.
+## Live chart
+```powershell
+.venv\Scripts\python.exe -m uvicorn live.server:app --port 8600
+```
+Then open http://localhost:8600/?sym=MU&tf=3m&ind=sats_ehlers_b1
 
-*Research and education only — not financial advice.*
+## Working with AI assistants
+I used AI coding assistants on this project. [AGENTS.md](AGENTS.md) holds the rules they follow.
+
+*Research and education only, not financial advice.*

@@ -1,0 +1,17 @@
+ALL SATS flips                     n= 86574  hit= 34.0%  avgR=-0.004
+R0 current b1 (turn t or t-1)      n= 31953  hit= 34.8%  avgR=+0.016
+R1 slowing                         n= 80723  hit= 34.0%  avgR=-0.004
+R2 slowing 2 bars                  n= 55749  hit= 33.9%  avgR=-0.003
+R3 b1 OR slowing                   n= 80726  hit= 34.0%  avgR=-0.004
+R4 b1 OR slowing 2 bars            n= 59757  hit= 34.0%  avgR=-0.003
+R5 b1 OR slowing hard              n= 47487  hit= 34.6%  avgR=+0.009
+added by R3 (slowing, not b1)      n= 48773  hit= 33.4%  avgR=-0.017
+added by R4                        n= 27804  hit= 33.0%  avgR=-0.024
+added by R5                        n= 15534  hit= 34.1%  avgR=-0.006
+dropped by b1, turn came next bar  n= 18862  hit= 39.8%  avgR=+0.145
+dropped by R3                      n=  5848  hit= 34.4%  avgR=-0.004
+  SPY: b1 hit 35.3% R +0.021 | R3 hit 34.0% R -0.015 | R4 hit 34.1% R -0.010
+  QQQ: b1 hit 35.6% R +0.017 | R3 hit 34.6% R -0.005 | R4 hit 34.7% R -0.005
+  IWM: b1 hit 34.9% R +0.007 | R3 hit 34.5% R -0.003 | R4 hit 34.8% R +0.004
+  MU: b1 hit 33.9% R +0.017 | R3 hit 33.6% R +0.005 | R4 hit 33.4% R +0.002
+  AMD: b1 hit 34.1% R +0.020 | R3 hit 33.1% R +0.000 | R4 hit 32.9% R -0.004

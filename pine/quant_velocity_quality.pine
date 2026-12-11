@@ -1,0 +1,189 @@
+//@version=5
+indicator("Quant Velocity [Vol + RSI + Warnings + Quality]", overlay=true)
+
+// --- INPUTS ---
+// 1. Strategy Settings
+int fastLen = input.int(9, "Fast EMA")
+int slowLen = input.int(15, "Slow EMA")
+int lookback = input.int(3, "Velocity Lookback") 
+float slopeThresh = input.float(18, "Entry Slope (Explosive)")
+float warnThresh = input.float(16, "Warning Slope", tooltip="Alert if velocity drops below this, but don't exit yet.")
+float exitThresh = input.float(2.5, "Profit Take Slope (Exit)")
+
+// 2. Trend Filter
+bool useTrendFilter = input.bool(true, "Trend: Trade with 200 EMA?")
+int trendLen = input.int(200, "Trend EMA Length")
+
+// 3. Volume & RSI Filters
+bool useVolFilter = input.bool(true, "Filter: Require Above Avg Volume?")
+bool useRsiFilter = input.bool(true, "Filter: RSI Confirmation (>50)?")
+
+// 4. NEW QUALITY FILTERS (Added)
+float minTrendSlope = input.float(0.05, "Filter: Min 200 EMA Slope (Angle)", tooltip="Prevents trading when the 200 EMA is flat.")
+bool useBodyFilter = input.bool(true, "Filter: Require Strong Candle Close?", tooltip="Reject candles with large rejection wicks.")
+
+// --- CALCULATIONS ---
+ema9 = ta.ema(close, fastLen)
+ema15 = ta.ema(close, slowLen)
+emaTrend = ta.ema(close, trendLen)
+
+// Velocity
+velocity = (ta.linreg(ema9, lookback, 0) - ta.linreg(ema9, lookback, 1)) / syminfo.mintick
+
+// Spread
+spread = ema9 - ema15
+isExpanding = math.abs(spread) > math.abs(spread[1])
+
+// --- FILTERS ---
+volAvg = ta.sma(volume, 20)
+bool volPass = useVolFilter ? (volume > volAvg) : true
+
+rsi = ta.rsi(close, 14)
+bool rsiLong = useRsiFilter ? (rsi > 50) : true
+bool rsiShort = useRsiFilter ? (rsi < 50) : true
+
+bool trendLong = useTrendFilter ? (close > emaTrend) : true
+bool trendShort = useTrendFilter ? (close < emaTrend) : true
+
+// --- NEW FILTER CALCULATIONS (Added) ---
+
+// 1. Trend Angle (Macro)
+// We calculate the slope of the 200 EMA itself
+trendSlope = (emaTrend - emaTrend[1]) / syminfo.mintick
+bool anglePass = math.abs(trendSlope) > minTrendSlope
+
+// 2. Candle Quality (Micro)
+// Ensures we don't buy shooting stars or dojis
+rangeTotal = high - low
+// Buy: Close must be in the top 40% of the candle
+bool strongCloseBuy = useBodyFilter ? (close > low + (rangeTotal * 0.6)) : true
+// Sell: Close must be in the bottom 40% of the candle
+bool strongCloseSell = useBodyFilter ? (close < high - (rangeTotal * 0.6)) : true
+
+// --- STATE MACHINE ---
+var bool inLong = false
+var bool inShort = false
+
+// 1. ENTRY LOGIC (Updated)
+// Added 'anglePass' and 'strongClose' to your existing line
+bool condBuy = ema9 > ema15 and velocity > slopeThresh and isExpanding and trendLong and volPass and rsiLong and anglePass and strongCloseBuy
+bool condSell = ema9 < ema15 and velocity < -slopeThresh and isExpanding and trendShort and volPass and rsiShort and anglePass and strongCloseSell
+
+// 2. EXIT LOGIC (Remains exactly the same)
+bool exitVelLong = velocity < exitThresh
+bool exitVelShort = velocity > -exitThresh
+bool hardStopLong = close < ema15
+bool hardStopShort = close > ema15
+
+bool condExitLong = exitVelLong or hardStopLong
+bool condExitShort = exitVelShort or hardStopShort
+
+// 3. WARNING LOGIC (New)
+// Triggers if we are IN a trade, and velocity drops below 1.2 (Cooling off)
+bool warnLong = inLong and ta.crossunder(velocity, warnThresh)
+bool warnShort = inShort and ta.crossover(velocity, -warnThresh)
+
+// --- SIGNAL GENERATION ---
+
+// Update State
+if not inLong and not inShort and condBuy
+    inLong := true
+
+if inLong and condExitLong
+    inLong := false
+
+if not inShort and not inLong and condSell
+    inShort := true
+
+if inShort and condExitShort
+    inShort := false
+
+// --- ALERTS ---
+// This creates a popup on your screen if you set an alert in TradingView
+if warnLong or warnShort
+    alert("Warning: Momentum is Fading!", alert.freq_once_per_bar)
+
+if (inLong and not inLong[1]) or (inShort and not inShort[1])
+    alert("ENTRY SIGNAL TRIGGERED", alert.freq_once_per_bar)
+
+// --- PLOTTING ---
+
+plot(emaTrend, "200 EMA Trend", color=color.white, linewidth=2)
+plot(ema9, "9 EMA", color=color.blue)
+plot(ema15, "15 EMA", color=color.orange)
+
+// Cloud
+p1 = plot(ema9, display=display.none)
+p2 = plot(ema15, display=display.none)
+fill(p1, p2, color = inLong ? color.new(color.green, 80) : inShort ? color.new(color.red, 80) : color.new(color.gray, 90))
+
+barcolor(inLong ? color.lime : inShort ? color.red : color.gray)
+
+// Signals
+plotshape(inLong and not inLong[1], "BUY", shape.triangleup, location.belowbar, color.lime, size=size.small, text="BUY")
+plotshape(inShort and not inShort[1], "SELL", shape.triangledown, location.abovebar, color.red, size=size.small, text="SELL")
+
+// Warning Signals (Yellow Exclamation Mark)
+plotshape(warnLong, "WARN", shape.labeldown, location.abovebar, color.yellow, size=size.tiny, text="!", textcolor=color.black)
+plotshape(warnShort, "WARN", shape.labelup, location.belowbar, color.yellow, size=size.tiny, text="!", textcolor=color.black)
+
+// Exits
+bool isHardExit = (inLong[1] and hardStopLong) or (inShort[1] and hardStopShort)
+plotshape((inLong[1] and not inLong) or (inShort[1] and not inShort), "EXIT", shape.xcross, location.abovebar, isHardExit ? color.orange : color.white, size=size.small, text="EXIT")
+
+// Dashboard
+if barstate.islast
+    var table dash = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 50))
+    table.cell(dash, 0, 0, "STATUS", text_color=color.white)
+    table.cell(dash, 1, 0, inLong ? "LONG" : inShort ? "SHORT" : "FLAT", text_color = inLong ? color.lime : inShort ? color.red : color.gray)
+    
+    table.cell(dash, 0, 1, "Velocity", text_color=color.white)
+    table.cell(dash, 1, 1, str.tostring(velocity, "#.##"), text_color = velocity > 0 ? color.lime : color.red)
+    
+    table.cell(dash, 0, 2, "Vol/RSI", text_color=color.white)
+    table.cell(dash, 1, 2, (volPass and (rsiLong or rsiShort)) ? "OK" : "FILTERED", text_color = (volPass and (rsiLong or rsiShort)) ? color.lime : color.red)
+
+    // Added New Dashboard Rows for Quality Check
+    table.cell(dash, 0, 3, "Trend Angle", text_color=color.white)
+    table.cell(dash, 1, 3, str.tostring(trendSlope, "#.##"), text_color = anglePass ? color.lime : color.red)
+
+    table.cell(dash, 0, 4, "Candle Qual", text_color=color.white)
+    table.cell(dash, 1, 4, strongCloseBuy or strongCloseSell ? "STRONG" : "WEAK", text_color = strongCloseBuy or strongCloseSell ? color.lime : color.red)
+
+
+// ======================================================================
+// 1. ADD THIS TO YOUR "// --- INPUTS ---" SECTION
+// ======================================================================
+// 5. MACD FADE SIGNAL SETTINGS (Visual Only)
+bool useMacdFade = input.bool(true, "Show MACD Fade Signal (F)?")
+float macdFadeThresh = input.float(0.1, "MACD Fade Delta (Threshold)", step=0.05, tooltip="Histogram must shrink by this amount to trigger the F signal.")
+int macdFast = input.int(12, "MACD Fast")
+int macdSlow = input.int(26, "MACD Slow")
+int macdSig = input.int(9, "MACD Signal")
+
+
+// ======================================================================
+// 2. ADD THIS TO YOUR "// --- CALCULATIONS ---" SECTION
+// ======================================================================
+// MACD FADE LOGIC 
+[macdLine, signalLine, hist] = ta.macd(close, macdFast, macdSlow, macdSig)
+bool macdFadeLongCond = useMacdFade and (hist > 0) and (hist[1] - hist >= macdFadeThresh)
+bool macdFadeShortCond = useMacdFade and (hist < 0) and (hist - hist[1] >= macdFadeThresh)
+
+
+// ======================================================================
+// 3. ADD THIS TO YOUR "// --- SIGNAL GENERATION ---" SECTION
+// (Put this right under where inLong and inShort update to false)
+// ======================================================================
+// Evaluate Fade Signals ONLY while in a trade
+bool signalFadeLong = inLong and macdFadeLongCond
+bool signalFadeShort = inShort and macdFadeShortCond
+
+
+// ======================================================================
+// 4. ADD THIS TO YOUR "// --- PLOTTING ---" SECTION
+// (Put this right below your Warning plotshapes)
+// ======================================================================
+// MACD Fade Signals ("F") - Colored Fuchsia to distinguish from standard warnings
+plotshape(signalFadeLong, "Fade Long", shape.labeldown, location.abovebar, color.fuchsia, size=size.tiny, text="F", textcolor=color.white)
+plotshape(signalFadeShort, "Fade Short", shape.labelup, location.belowbar, color.fuchsia, size=size.tiny, text="F", textcolor=color.white)

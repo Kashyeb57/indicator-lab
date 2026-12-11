@@ -1,0 +1,18 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+
+Break-even ~40% hit for options; random 34.2%
+                             rule     n   kept   hit exp R A exp R C avg win R avg loss R option $/trade  years opt>0 (of 3)  syms opt>0
+             all SATS (no filter) 47719 100.0% 33.0%  -0.009  -0.001     +1.63      -0.93         -12.51                   0           0
+           SuperSmoother same bar 12315  25.8% 33.7%  +0.000  +0.019     +1.66      -0.93         -11.13                   0           0
+                      SS + volume  4956  10.4% 35.2%  +0.010  +0.021     +1.75      -0.94         -10.89                   0           0
+SS + volume + velocity > 0.00 ATR  2964   6.2% 35.7%  +0.028  +0.051     +1.79      -0.94         -11.30                   0           0
+SS + volume + velocity > 0.05 ATR  2104   4.4% 36.3%  +0.035  +0.027     +1.75      -0.95         -11.73                   0           0
+SS + volume + velocity > 0.10 ATR  1264   2.6% 35.4%  +0.006  +0.014     +1.86      -0.95         -11.72                   0           1
+SS + volume + velocity > 0.15 ATR   595   1.2% 36.8%  +0.029  +0.036     +2.03      -0.95          -8.17                   0           1
+SS + volume + velocity > 0.20 ATR   218   0.5% 38.5%  +0.048  +0.017     +2.48      -0.94          -7.81                   2           1
+SS + volume + velocity > 0.30 ATR    46   0.1% 47.8%  +0.226  +0.098     +3.12      -0.97         +11.47                   2           3
+period: holdout 2024-01-01..2100-01-01

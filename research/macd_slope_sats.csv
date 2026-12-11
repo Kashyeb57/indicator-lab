@@ -1,0 +1,51 @@
+sym,group,n,hit
+SPY,"SATS, slope cross in last 1 bars",11408,0.3480890603085554
+SPY,"SATS, NO slope cross in last 1 bars",6006,0.32484182484182483
+SPY,"SATS, slope cross in last 2 bars",12711,0.34670757611517583
+SPY,"SATS, NO slope cross in last 2 bars",4703,0.3221348075696364
+SPY,"SATS, slope cross in last 3 bars",13360,0.34476047904191615
+SPY,"SATS, NO slope cross in last 3 bars",4054,0.32461766156882094
+SPY,SATS all,17414,0.3400712070747674
+SPY,Slope zero cross alone (every MACD turn),28792,0.34679772158933037
+SPY,"Slope zero cross, |curve| > 0.065 ATR",12306,0.35112953031041766
+SPY,Random entries,87070,0.34535431262202826
+QQQ,"SATS, slope cross in last 1 bars",11272,0.35299858055358413
+QQQ,"SATS, NO slope cross in last 1 bars",6027,0.3333333333333333
+QQQ,"SATS, slope cross in last 2 bars",12569,0.35213620813111624
+QQQ,"SATS, NO slope cross in last 2 bars",4730,0.3302325581395349
+QQQ,"SATS, slope cross in last 3 bars",13223,0.3508281025485896
+QQQ,"SATS, NO slope cross in last 3 bars",4076,0.33096172718351324
+QQQ,SATS all,17299,0.34614717613734897
+QQQ,Slope zero cross alone (every MACD turn),28652,0.35261063800083764
+QQQ,"Slope zero cross, |curve| > 0.065 ATR",12285,0.357997557997558
+QQQ,Random entries,86495,0.34584658072720964
+IWM,"SATS, slope cross in last 1 bars",11952,0.3490629183400268
+IWM,"SATS, NO slope cross in last 1 bars",6069,0.3386060306475531
+IWM,"SATS, slope cross in last 2 bars",13205,0.34865581219235137
+IWM,"SATS, NO slope cross in last 2 bars",4816,0.3370016611295681
+IWM,"SATS, slope cross in last 3 bars",13756,0.34828438499563824
+IWM,"SATS, NO slope cross in last 3 bars",4265,0.336694021101993
+IWM,SATS all,18021,0.34554131291271295
+IWM,Slope zero cross alone (every MACD turn),29226,0.3484568534866215
+IWM,"Slope zero cross, |curve| > 0.065 ATR",12801,0.34911335051949066
+IWM,Random entries,90105,0.3462293990344598
+MU,"SATS, slope cross in last 1 bars",11330,0.3383053839364519
+MU,"SATS, NO slope cross in last 1 bars",5852,0.3340738209159262
+MU,"SATS, slope cross in last 2 bars",12619,0.3405182661066646
+MU,"SATS, NO slope cross in last 2 bars",4563,0.326758711374096
+MU,"SATS, slope cross in last 3 bars",13219,0.3396626068537711
+MU,"SATS, NO slope cross in last 3 bars",3963,0.32752964925561445
+MU,SATS all,17182,0.3368641601676173
+MU,Slope zero cross alone (every MACD turn),28802,0.33921255468370254
+MU,"Slope zero cross, |curve| > 0.065 ATR",12115,0.34312835328105656
+MU,Random entries,85910,0.3372017227330928
+AMD,"SATS, slope cross in last 1 bars",11326,0.33498145859085293
+AMD,"SATS, NO slope cross in last 1 bars",5430,0.3219152854511971
+AMD,"SATS, slope cross in last 2 bars",12725,0.3326522593320236
+AMD,"SATS, NO slope cross in last 2 bars",4031,0.32473331679483997
+AMD,"SATS, slope cross in last 3 bars",13365,0.3325851103628881
+AMD,"SATS, NO slope cross in last 3 bars",3391,0.3235033913299912
+AMD,SATS all,16756,0.33074719503461447
+AMD,Slope zero cross alone (every MACD turn),29091,0.341067684163487
+AMD,"Slope zero cross, |curve| > 0.065 ATR",11859,0.3397419681254743
+AMD,Random entries,83780,0.3354977321556457

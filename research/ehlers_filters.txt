@@ -1,0 +1,14 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+                      filter  lead_bars turn_before_SATS same_bar(kept) hit_kept hit_dropped hit_turns_alone
+    EMA MACD 12/26 (current)        0.0            38.8%          47.0%    34.5%       33.5%           34.5%
+         SuperSmoother 12/26        0.0            40.1%          25.7%    35.0%       33.7%           34.0%
+         Butterworth-2 12/26        0.0            36.4%          17.8%    34.8%       33.8%           34.4%
+         Butterworth-3 12/26        1.0            33.9%           7.0%    33.4%       34.0%           34.6%
+ SuperSmoother 6/13 (faster)       -1.0            59.2%          31.2%    34.0%       34.0%           34.0%
+ Bandpass 20 bars (1h cycle)        0.0            43.9%          27.1%    34.6%       33.8%           33.9%
+Bandpass 10 bars (30m cycle)       -1.0            59.3%          29.2%    34.3%       33.9%           34.0%
+     SuperSmoother(10) price        0.0            26.1%          39.6%    34.2%       33.8%           34.2%

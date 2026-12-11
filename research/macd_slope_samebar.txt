@@ -1,0 +1,6 @@
+SPY kept 47%  hit kept 35.3%  dropped 32.8%
+QQQ kept 46%  hit kept 35.4%  dropped 33.9%
+IWM kept 48%  hit kept 34.6%  dropped 34.5%
+MU kept 47%  hit kept 33.7%  dropped 33.7%
+AMD kept 47%  hit kept 33.6%  dropped 32.6%
+ALL: kept n=40734 hit 34.5% | dropped n=45938 hit 33.5% | random was 34.2%, break-even ~40%

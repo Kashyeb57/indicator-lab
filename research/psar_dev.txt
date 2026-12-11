@@ -1,0 +1,19 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+                                                               n  win% avg win R avg loss R  exp R avg min option $/trade  syms opt>0
+rule                           exit                                                                                                  
+PSAR standalone ADX>0          exit C (1 ATR stop, 30 min) 30390 37.3%     +1.66      -0.94 +0.031      19          -5.56         0.0
+                               own exit (SAR flip back)    30390 40.3%     +1.93      -1.29 +0.010      35          -7.13         0.0
+PSAR standalone ADX>20         exit C (1 ATR stop, 30 min) 17094 37.2%     +1.67      -0.94 +0.031      19          -5.32         0.0
+                               own exit (SAR flip back)    17094 40.0%     +1.91      -1.29 -0.008      35          -6.83         0.0
+PSAR standalone ADX>25         exit C (1 ATR stop, 30 min) 11033 37.5%     +1.69      -0.94 +0.046      19          -4.95         0.0
+                               own exit (SAR flip back)    11033 40.3%     +1.90      -1.26 +0.010      34          -6.58         0.0
+SATS + EMA200 side + ADX>20    exit C (1 ATR stop, 30 min) 24669 36.6%     +1.67      -0.94 +0.015      19          -5.63         0.0
+SATS + SAR right side + ADX>20 exit C (1 ATR stop, 30 min) 21888 35.2%     +1.67      -0.94 -0.020      19          -6.16         0.0
+SATS + SS b1 [current]         exit C (1 ATR stop, 30 min) 31953 37.2%     +1.68      -0.94 +0.035      19          -5.38         0.0
+SS b1 + EMA200 side + ADX>20   exit C (1 ATR stop, 30 min)  8137 37.6%     +1.66      -0.94 +0.036      19          -5.37         0.0
+all SATS                       exit C (1 ATR stop, 30 min) 86572 36.2%     +1.68      -0.94 +0.010      19          -5.80         0.0
+period: dev 2019-01-01..2024-01-01   (win% here = R > 0; SATS reference: all SATS exit C +0.010 R, -5.80 USD)

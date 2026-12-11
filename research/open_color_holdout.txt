@@ -1,0 +1,55 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+
+===== exit SATS  (hold until SATS flips, else 15:55)
+                                             n  win% avg win R avg loss R  exp R option $ yrs R>0  syms R>0 exp R gap agrees
+wait            ss                                                                                                          
+1st candle only SS slope agrees           1160 40.9%     +2.49      -1.49 +0.137    -4.62     2/3         4           +0.169
+                SS turn (bar or 1 before)  455 42.0%     +2.15      -1.35 +0.121    -0.41     2/3         3           +0.079
+                no SuperSmoother          1724 43.4%     +1.91      -1.32 +0.081    -4.52     2/3         3           +0.176
+up to 10:00     SS slope agrees           3284 39.7%     +1.94      -1.17 +0.065    -6.08     3/3         5           +0.116
+                SS turn (bar or 1 before) 1993 39.7%     +1.69      -1.04 +0.045    -5.60     3/3         3           +0.085
+                no SuperSmoother          3553 40.9%     +1.76      -1.15 +0.036    -6.36     1/3         3           +0.079
+up to 10:30     SS slope agrees           3547 39.3%     +1.87      -1.14 +0.044    -7.07     1/3         5           +0.097
+                SS turn (bar or 1 before) 3034 38.8%     +1.56      -0.95 +0.025    -6.54     2/3         3           +0.047
+                no SuperSmoother          3555 40.9%     +1.76      -1.15 +0.036    -6.34     1/3         3           +0.079
+up to 2 candles SS slope agrees           1622 40.0%     +2.45      -1.45 +0.110    -6.15     2/3         4           +0.146
+                SS turn (bar or 1 before)  564 41.0%     +2.18      -1.34 +0.103    -3.38     2/3         4           +0.098
+                no SuperSmoother          2650 42.2%     +1.89      -1.26 +0.067    -5.63     2/3         4           +0.132
+
+===== exit C  (1 ATR stop, 30 min)
+                                             n  win% avg win R avg loss R  exp R option $ yrs R>0  syms R>0 exp R gap agrees
+wait            ss                                                                                                          
+1st candle only SS slope agrees           1160 26.9%     +3.13      -0.98 +0.126    -4.38     2/3         4           +0.164
+                SS turn (bar or 1 before)  455 28.6%     +2.99      -0.98 +0.156    +2.29     2/3         3           +0.133
+                no SuperSmoother          1724 28.2%     +2.96      -0.98 +0.130    -3.05     2/3         3           +0.172
+up to 10:00     SS slope agrees           3284 31.0%     +2.37      -0.97 +0.062    -2.85     2/3         4           +0.104
+                SS turn (bar or 1 before) 1993 33.0%     +2.12      -0.96 +0.055    +0.03     2/3         4           +0.091
+                no SuperSmoother          3553 28.8%     +2.61      -0.98 +0.057    -2.98     2/3         4           +0.081
+up to 10:30     SS slope agrees           3547 31.1%     +2.29      -0.97 +0.045    -3.65     2/3         4           +0.090
+                SS turn (bar or 1 before) 3034 34.4%     +1.92      -0.95 +0.042    -2.10     2/3         3           +0.076
+                no SuperSmoother          3555 28.8%     +2.62      -0.98 +0.058    -2.95     2/3         4           +0.081
+up to 2 candles SS slope agrees           1622 26.8%     +2.97      -0.98 +0.076    -6.75     2/3         3           +0.110
+                SS turn (bar or 1 before)  564 28.2%     +2.92      -0.98 +0.123    -2.14     2/3         3           +0.131
+                no SuperSmoother          2650 28.0%     +2.79      -0.98 +0.073    -4.18     2/3         4           +0.099
+
+===== exit TD  (stop = signal candle other extreme, hold to 15:55)
+                                             n  win% avg win R avg loss R  exp R option $ yrs R>0  syms R>0 exp R gap agrees
+wait            ss                                                                                                          
+1st candle only SS slope agrees           1160 24.4%     +6.48      -1.89 +0.151   -11.52     2/3         2           +0.110
+                SS turn (bar or 1 before)  455 25.7%     +6.18      -1.87 +0.196    -0.70     3/3         2           -0.058
+                no SuperSmoother          1724 23.8%     +6.12      -1.79 +0.094   -17.65     1/3         4           +0.108
+up to 10:00     SS slope agrees           3283 19.0%     +5.82      -1.28 +0.072   -13.65     2/3         4           +0.092
+                SS turn (bar or 1 before) 1993 18.3%     +5.31      -1.14 +0.036   -16.68     3/3         3           -0.045
+                no SuperSmoother          3553 19.9%     +5.85      -1.42 +0.029   -15.39     1/3         4           +0.064
+up to 10:30     SS slope agrees           3546 18.5%     +5.71      -1.24 +0.045   -15.93     1/3         4           +0.069
+                SS turn (bar or 1 before) 3034 17.7%     +5.05      -1.01 +0.067   -14.54     3/3         5           +0.074
+                no SuperSmoother          3555 19.9%     +5.85      -1.42 +0.029   -15.40     1/3         4           +0.064
+up to 2 candles SS slope agrees           1622 22.6%     +6.61      -1.69 +0.179    -7.91     2/3         4           +0.174
+                SS turn (bar or 1 before)  564 24.3%     +6.22      -1.74 +0.196    -5.54     3/3         4           -0.039
+                no SuperSmoother          2650 21.4%     +6.05      -1.58 +0.051   -16.15     1/3         4           +0.145
+
+period: holdout 2024-01-01..2100-01-01

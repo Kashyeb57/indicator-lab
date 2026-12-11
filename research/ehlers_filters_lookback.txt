@@ -1,0 +1,15 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+All SATS signals: hit 34.0%; random 34.2%; break-even ~40%
+                      filter same bar: kept same bar: hit within 1 bar: kept within 1 bar: hit within 2 bars: kept within 2 bars: hit
+    EMA MACD 12/26 (current)          47.0%         34.5%              66.1%             34.5%               73.6%              34.4%
+         SuperSmoother 12/26          25.7%         35.0%              36.9%             34.8%               43.9%              34.5%
+         Butterworth-2 12/26          17.8%         34.8%              26.4%             34.5%               32.3%              34.2%
+         Butterworth-3 12/26           7.0%         33.4%              11.8%             33.3%               15.9%              33.2%
+ SuperSmoother 6/13 (faster)          31.2%         34.0%              53.8%             34.0%               69.2%              34.1%
+ Bandpass 20 bars (1h cycle)          27.1%         34.6%              39.0%             34.6%               46.2%              34.5%
+Bandpass 10 bars (30m cycle)          29.2%         34.3%              49.6%             34.1%               64.2%              34.2%
+     SuperSmoother(10) price          39.6%         34.2%              51.3%             34.0%               56.9%              33.9%

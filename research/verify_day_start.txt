@@ -1,0 +1,13 @@
+MU 2023: SS max diff 0.00e+00 | turns identical True | SATS flips 4232 | kept Pine 1582 vs local 1582 identical True | window ON kept 1311 ok True
+SPY 2021: SS max diff 0.00e+00 | turns identical True | SATS flips 4213 | kept Pine 1488 vs local 1488 identical True | window ON kept 1248 ok True
+QQQ 2024: SS max diff 0.00e+00 | turns identical True | SATS flips 4096 | kept Pine 1491 vs local 1491 identical True | window ON kept 1236 ok True
+AMD 2019: SS max diff 0.00e+00 | turns identical True | SATS flips 3969 | kept Pine 1511 vs local 1511 identical True | window ON kept 1252 ok True
+
+Pine scalp engine, DEV 2019-2023 (window ON): trades 31994, win 36.6%, avg +0.028 R, exits: stop 53%, time 35%, new 13%, eod 0%
+research (same rule, hold 30m, entry next 1-min open): avg +0.035 R, win 37% -> should be close
+
+ALL PARITY CHECKS PASSED
+MU 2023: Pine 115 day signals vs local 115 -> identical True
+SPY 2021: Pine 117 day signals vs local 117 -> identical True
+AMD 2025: Pine 115 day signals vs local 115 -> identical True
+DAY-START PARITY PASSED

@@ -38,12 +38,13 @@ def index():
 
 @app.get("/api/indicators")
 def indicators():
-    return [{"name": k, "defaults": v.DEFAULTS, "pane": getattr(v, "PANE", "price")}
+    return [{"name": k, "defaults": v.DEFAULTS, "pane": getattr(v, "PANE", "price"),
+             "label": getattr(v, "DISPLAY_NAME", k)}
             for k, v in REGISTRY.items()]
 
 
 @app.get("/api/bars")
-def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Query(1500, le=5000)):
+def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Query(1500, le=5000), p: str = ""):
     try:
         df = feed.bars(symbol.upper(), tf)
     except Exception as e:
@@ -55,14 +56,44 @@ def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Quer
         if ind is None:
             raise HTTPException(404, f"unknown indicator {indicator}")
         params = dict(ind.DEFAULTS)
-        lines = ind.compute(df, **params)
-        sig = ind.signal(df, **params).fillna(0)
+        # overrides from the URL: p=key:value,key:value (cast to the default's type)
+        for kv in [x for x in p.split(",") if ":" in x]:
+            k, v = (t.strip() for t in kv.split(":", 1))
+            if k in params:
+                d0 = params[k]
+                try:
+                    params[k] = type(d0)(float(v)) if isinstance(d0, (int, float)) and not isinstance(d0, bool) else v
+                except ValueError:
+                    pass
+        out["params"] = params
+        # some indicators need more history than the chart's timeframe provides (e.g. 14 sessions):
+        # compute them on SOURCE_TF bars and project onto the chart's bars
+        src = df
+        if getattr(ind, "SOURCE_TF", None) and tf in ("1m", "3m", "5m", "15m", "30m"):
+            try:
+                src = feed.bars(symbol.upper(), ind.SOURCE_TF)
+            except Exception:
+                src = df
+        lines = ind.compute(src, **params)
+        sig = ind.signal(src, **params).fillna(0)
+        if src is not df:
+            lines = lines.reindex(lines.index.union(df.index)).ffill().reindex(df.index)
 
         # Markers: where the signal changes. An indicator may define markers(df, **p)
         # returning rows (time, side, text) to show its own labels (e.g. a score).
         if hasattr(ind, "markers"):
-            mk = ind.markers(df, **params)
-            marks = [{"time": _t(r.time), "side": r.side, "text": str(r.text)} for r in mk.itertuples()]
+            mk = ind.markers(src, **params)
+            if src is not df and len(mk):
+                # snap each marker to the chart bar that contains it
+                pos = df.index.searchsorted(pd.DatetimeIndex(mk["time"]), side="right") - 1
+                mk = mk[pos >= 0].assign(time=df.index[pos[pos >= 0]])
+            has_color = "color" in mk.columns
+            marks = []
+            for r in mk.itertuples():
+                m = {"time": _t(r.time), "side": r.side, "text": str(r.text)}
+                if has_color and isinstance(r.color, str) and r.color:
+                    m["color"] = r.color          # e.g. grey "skipped" dots
+                marks.append(m)
         else:
             chg = sig.diff().fillna(sig)
             marks = []
@@ -91,6 +122,24 @@ def get_bars(symbol: str, tf: str = "3m", indicator: str = "", limit: int = Quer
             out["lines"][c] = pts
         out["pane"] = getattr(ind, "PANE", "price")
         out["colors"] = getattr(ind, "COLORS", {})
+        out["indicator_note"] = getattr(ind, "NOTE", "")
+        out["line_panes"] = getattr(ind, "LINE_PANES", {})   # per-line pane override ("lower")
+        out["line_types"] = getattr(ind, "LINE_TYPES", {})   # per-line type ("histogram")
+        out["line_scales"] = getattr(ind, "LINE_SCALES", {})  # per-line price scale id
+        out["line_styles"] = getattr(ind, "LINE_STYLES", {})  # 0 solid, 1 dotted, 2 dashed
+        out["line_widths"] = getattr(ind, "LINE_WIDTHS", {})
+        out["pane_split"] = getattr(ind, "PANE_SPLIT", None)
+        # markers drawn on a lower-pane line (e.g. MACD slope zero crosses): rows (time, series, color, text)
+        out["osc_markers"] = []
+        if hasattr(ind, "osc_markers"):
+            om = ind.osc_markers(src, **params)
+            if src is not df and len(om):
+                pos = df.index.searchsorted(pd.DatetimeIndex(om["time"]), side="right") - 1
+                om = om[pos >= 0].assign(time=df.index[pos[pos >= 0]])
+            t0 = _t(df.index[-limit:][0])
+            out["osc_markers"] = [{**{k: (_num(v) if k == "size" else v) for k, v in r.items() if k != "time"},
+                                   "time": _t(r["time"]), "text": str(r.get("text", ""))}
+                                  for r in om.to_dict("records") if _t(r["time"]) >= t0]
 
     df = df.iloc[-limit:]
     out["bars"] = [{"time": _t(ts), "open": _num(r.open), "high": _num(r.high), "low": _num(r.low),

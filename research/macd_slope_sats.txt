@@ -1,0 +1,29 @@
+SPY: 17414 SATS signals, 28792 slope crosses in window (one every 5.7 bars)
+QQQ: 17299 SATS signals, 28652 slope crosses in window (one every 5.7 bars)
+IWM: 18021 SATS signals, 29226 slope crosses in window (one every 5.6 bars)
+MU: 17182 SATS signals, 28802 slope crosses in window (one every 5.7 bars)
+AMD: 16756 SATS signals, 29091 slope crosses in window (one every 5.6 bars)
+
+=== 1-2. TIMING: nearest SAME-direction MACD slope zero cross vs SATS signal (bars; - = cross came first)
+  within +/-0 bars: SATS 47.0%   random bars 10.1%
+  within +/-1 bars: SATS 70.2%   random bars 29.3%
+  within +/-2 bars: SATS 79.9%   random bars 44.8%
+  within +/-3 bars: SATS 85.0%   random bars 57.0%
+  within +/-5 bars: SATS 90.6%   random bars 74.7%
+  distribution for SATS (dist: share):
+   -8:3%  -7:1%  -6:1%  -5:1%  -4:2%  -3:4%  -2:8%  -1:19%  +0:47%  +1:4%  +2:2%  +3:2%  +4:1%  +5:1%  +6:1%  +7:1%  +8:3%
+  median lead of slope cross before SATS: +0.0 bars
+
+=== 3. HIT RATE (1.5 ATR target before 1 ATR stop, 30 min) — break-even ~40%
+                                              n   hit
+group                                                
+Slope zero cross, |curve| > 0.065 ATR     61366 34.8%
+Slope zero cross alone (every MACD turn) 144563 34.6%
+SATS, slope cross in last 1 bars          57288 34.5%
+SATS, slope cross in last 2 bars          63829 34.4%
+SATS, slope cross in last 3 bars          66923 34.3%
+Random entries                           433360 34.2%
+SATS all                                  86672 34.0%
+SATS, NO slope cross in last 1 bars       29384 33.1%
+SATS, NO slope cross in last 3 bars       19749 32.9%
+SATS, NO slope cross in last 2 bars       22843 32.8%

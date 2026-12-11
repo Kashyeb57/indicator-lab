@@ -1,0 +1,28 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+
+break-even ~40% hit; random 34.2%
+                                          n   kept   hit exp R A exp R C avg win R option $/trade late entries
+rule                                                                                                          
+same bar (current)                    12315  25.8% 33.7%  +0.000  +0.019     +1.66         -11.13           0%
+1 bar before or same                  17687  37.1% 33.7%  +0.005  +0.018     +1.64         -11.33           0%
+same or 1 bar after                   22369  46.9% 33.4%  -0.006  +0.005     +1.63         -12.04          45%
+1 bar before/after                    27741  58.1% 33.5%  -0.001  +0.007     +1.62         -11.99          36%
+2 bars before or same                 21038  44.1% 33.6%  +0.004  +0.011     +1.63         -11.67           0%
+same or 2 bars after                  24569  51.5% 33.4%  -0.005  +0.003     +1.63         -12.10          50%
+2 bars before/after                   33230  69.6% 33.4%  -0.002  +0.002     +1.61         -12.22          37%
+(control) all SATS, no filter         47719 100.0% 33.0%  -0.009  -0.001     +1.63         -12.51           0%
+(control) all SATS entered 1 bar late 45674  95.7% 33.6%  +0.007  +0.015     +1.61         -12.75         100%
+
+by offset (where the turn was), window 2 bars before/after:
+            n   hit  expRC    opt
+offset                           
+-2       3303 33.0% -0.027 -13.71
+-1       5372 33.7% +0.014 -11.79
+ 0      12315 33.7% +0.019 -11.13
+ 1      10054 33.1% -0.012 -13.14
+ 2       2186 32.9% -0.017 -12.92
+period: holdout 2024-01-01..2100-01-01

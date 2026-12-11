@@ -1,0 +1,21 @@
+period=holdout
+
+== day start: trades=1622  price avgR=+0.110  win=40.0%  median hold=12 min
+instrument           $/trade   win%  avg cost  edge % | $/trade by symbol
+ATM same-day           -5.97   34.4       359  -1.663 | SPY:   +0.60  QQQ:   +9.59  IWM:   -1.57  MU:  -34.04  AMD:   -3.02
+ITM 1% same-day        -8.26   35.5       618  -1.337 | SPY:   +0.53  QQQ:  +11.04  IWM:   -1.77  MU:  -42.17  AMD:   -7.10
+ATM weekly             -6.53   34.6       425  -1.535 | SPY:   +0.13  QQQ:   +7.54  IWM:   -2.06  MU:  -34.04  AMD:   -3.02
+ITM 1% weekly          -9.09   35.1       666  -1.365 | SPY:   -1.04  QQQ:   +8.41  IWM:   -1.96  MU:  -42.17  AMD:   -7.10
+ITM 1% next week      -17.00   33.8       936  -1.816 | SPY:   -2.90  QQQ:   +4.39  IWM:   -3.12  MU:  -61.81  AMD:  -19.49
+100 shares             -4.76   38.8     38448  -0.012 | SPY:   +6.22  QQQ:  +15.15  IWM:   -0.57  MU:  -42.39  AMD:   -0.46
+100 shares $/trade by year: 2024:-1.8  2025:+11.3  2026:-27.9
+
+== open continuation: trades=144  price avgR=+0.292  win=41.0%  median hold=332 min
+instrument           $/trade   win%  avg cost  edge % | $/trade by symbol
+ATM same-day          -46.25   29.2       840  -5.505 | SPY: +222.49  QQQ:  +58.28  IWM:  -53.92  MU: -143.14  AMD:  +24.58
+ITM 1% same-day       -45.31   29.9      1043  -4.346 | SPY: +217.74  QQQ: +122.78  IWM:  -52.92  MU: -156.71  AMD:  +34.34
+ATM weekly            -43.10   29.9       871  -4.950 | SPY: +224.05  QQQ: +104.19  IWM:  -32.34  MU: -143.14  AMD:  +24.58
+ITM 1% weekly         -43.36   30.6      1071  -4.047 | SPY: +240.72  QQQ: +136.39  IWM:  -39.38  MU: -156.71  AMD:  +34.34
+ITM 1% next week      -67.51   32.6      1651  -4.090 | SPY: +175.62  QQQ:  +91.71  IWM:  -28.15  MU: -182.13  AMD:  +11.51
+100 shares            -33.58   41.0     36128  -0.093 | SPY: +190.00  QQQ: +155.33  IWM:  -28.09  MU: -186.82  AMD:  +86.78
+100 shares $/trade by year: 2024:-4.6  2025:-2.5  2026:-78.6

@@ -1,0 +1,16 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+                                                                         n  win% avg win R avg loss R  exp R avg min option $/trade years expR>0  syms expR>0
+rule                               exit                                                                                                                      
+(1) FRESH: first-candle direction  TD: stop 1st-candle extreme, 15:55 6231 22.7%     +6.58      -1.74 +0.147     125          -4.47          5/5            5
+                                   exit when SATS flips (else 15:55)  6233 43.9%     +1.99      -1.35 +0.118      17          -1.71          5/5            5
+(2) CONT: carried SATS direction   TD: stop 1st-candle extreme, 15:55 6159 15.8%     +7.00      -1.08 +0.197      86          -2.50          5/5            5
+                                   exit when SATS flips (else 15:55)  6280 43.3%     +1.92      -1.26 +0.116      15          -1.26          5/5            5
+(2g) CONT + gap agrees             TD: stop 1st-candle extreme, 15:55 3023 13.8%     +7.07      -1.07 +0.050      76          -4.06          4/5            3
+                                   exit when SATS flips (else 15:55)  3084 37.8%     +2.52      -1.46 +0.045      22          -2.02          2/5            3
+(2g2) CONT + gap agrees, gap >= 2% TD: stop 1st-candle extreme, 15:55  243 16.0%     +5.61      -0.82 +0.213      84          -0.50          4/5            3
+                                   exit when SATS flips (else 15:55)   247 42.1%     +2.40      -1.51 +0.133      29          -1.59          4/5            2
+period: dev 2019-01-01..2024-01-01

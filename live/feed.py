@@ -42,6 +42,25 @@ def _cached(key, ttl, fn):
     return val
 
 
+_RANGE = {"5d": "5d", "30d": "1mo", "60d": "3mo", "730d": "2y", "10y": "10y", "max": "max"}
+
+
+def _yahoo_direct(symbol: str, interval: str, period: str) -> pd.DataFrame:
+    """Fallback when yfinance returns nothing: call Yahoo's chart API directly."""
+    import requests
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+    r = requests.get(url, params={"interval": interval, "range": _RANGE.get(period, period),
+                                  "includePrePost": "false"},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+    r.raise_for_status()
+    res = r.json()["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    off = res["meta"].get("gmtoffset", 0)
+    idx = pd.to_datetime([t + off for t in res["timestamp"]], unit="s")
+    df = pd.DataFrame({k: q[k] for k in ("open", "high", "low", "close", "volume")}, index=idx)
+    return df.dropna()
+
+
 def bars(symbol: str, tf: str) -> pd.DataFrame:
     """OHLCV bars for symbol/timeframe, index = exchange-local naive timestamps."""
     if tf not in TIMEFRAMES:
@@ -49,6 +68,12 @@ def bars(symbol: str, tf: str) -> pd.DataFrame:
     interval, period, rule = TIMEFRAMES[tf]
 
     def load():
+        try:  # direct Yahoo chart API first (yfinance 1.7/1.8 returns empty and takes ~25s)
+            df = _yahoo_direct(symbol, interval, period)
+            if not df.empty:
+                return df
+        except Exception:
+            pass
         raw = yf.Ticker(symbol).history(period=period, interval=interval, auto_adjust=True, prepost=False)
         if raw.empty:
             raise ValueError(f"No data for {symbol}")

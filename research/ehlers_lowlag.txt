@@ -1,0 +1,10 @@
+break-even ~40% hit; all SATS flips: hit 34.0% R -0.004
+SuperSmoother 12/26 (current)   same: n= 22252 hit= 35.0% R=+0.020 | b1: n= 31952 hit= 34.8% R=+0.016 | new vs SS-b1: n=     0 R=+nan
+Ultimate Smoother 12/26         same: n= 26306 hit= 34.2% R=-0.001 | b1: n= 43247 hit= 34.2% R=+0.001 | new vs SS-b1: n= 28348 R=-0.013
+Ultimate Smoother 20/40         same: n= 26196 hit= 34.7% R=+0.008 | b1: n= 38288 hit= 34.6% R=+0.008 | new vs SS-b1: n= 13496 R=-0.013
+Ultimate Smoother(20) price     same: n= 39680 hit= 34.3% R=+0.003 | b1: n= 52475 hit= 34.2% R=+0.003 | new vs SS-b1: n= 24861 R=-0.015
+Voss 20/3 (voss vs filt)        same: n= 18945 hit= 35.0% R=+0.007 | b1: n= 28120 hit= 34.8% R=+0.005 | new vs SS-b1: n= 12360 R=-0.013
+Voss 20/3 slope                 same: n= 27099 hit= 34.0% R=-0.010 | b1: n= 46122 hit= 34.2% R=-0.004 | new vs SS-b1: n= 32435 R=-0.012
+Voss 10/2 (voss vs filt)        same: n= 21316 hit= 34.5% R=+0.001 | b1: n= 36295 hit= 34.3% R=-0.001 | new vs SS-b1: n= 24736 R=-0.008
+Reflex 20 slope                 same: n= 16407 hit= 34.7% R=+0.010 | b1: n= 25195 hit= 34.4% R=+0.002 | new vs SS-b1: n= 10616 R=-0.008
+Reflex 10 slope                 same: n= 24096 hit= 34.1% R=-0.007 | b1: n= 40412 hit= 33.8% R=-0.009 | new vs SS-b1: n= 26649 R=-0.024

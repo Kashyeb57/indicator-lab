@@ -12,3 +12,19 @@ pip.err
 live.log
 live.err
 research/*.csv.gz
+
+# run logs
+*.err
+*.out
+*.log
+# per-trade logs: large, and some hold Alpaca/OPRA prices that may not be redistributed
+research/*_trades.csv
+research/macd_slope_strength.csv
+# one-off chart patch helpers (hard-coded local paths)
+research/patch_*.py
+research/fix_*.py
+research/reg_*.py
+# private AI notes and tool config
+CLAUDE.md
+INDICATOR_LAB_HANDOFF.md
+.agents/

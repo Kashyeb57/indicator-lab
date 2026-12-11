@@ -83,6 +83,7 @@
       <div class="name" id="lgName">—</div>
       <div class="ohlc" id="lgOhlc"></div>
       <div id="pos"></div>
+      <div id="indicatorNote" style="color:#b388ff;font-size:11px;max-width:600px;margin-top:4px"></div>
       <div id="rvolNote" style="color:var(--mute);font-size:11px;margin-top:3px"></div>
     </div>
     <div id="chart"></div>
@@ -139,7 +140,54 @@ chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } })
 const LINE_COLORS = ["#2962ff", "#ff9800", "#e91e63", "#00bcd4", "#9c27b0", "#ffeb3b"];
 let lineSeries = {};
 
-function clearLines() { for (const s of Object.values(lineSeries)) chart.removeSeries(s); lineSeries = {}; }
+function clearLines() { for (const s of Object.values(lineSeries)) chart.removeSeries(s); lineSeries = {}; vlines = []; }
+
+// thin vertical lines (line type "vline"): drawn on a canvas over the chart, from 0 to the value
+let vlines = [];
+let triMarks = [];              // skipped signals -> small triangles
+const barMap = new Map();       // time -> {high, low}
+const vcan = document.createElement("canvas");
+vcan.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:2";
+if (getComputedStyle($("chart")).position === "static") $("chart").style.position = "relative";
+$("chart").appendChild(vcan);
+function drawV() {
+  const el = $("chart"), dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
+  vcan.width = w * dpr; vcan.height = h * dpr; vcan.style.width = w + "px"; vcan.style.height = h + "px";
+  const g = vcan.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const ts = chart.timeScale(), plotW = ts.width();
+  for (const v of vlines) {
+    const y0 = v.series.priceToCoordinate(0); if (y0 == null) continue;
+    g.strokeStyle = v.color; g.lineWidth = 1.5; g.beginPath();
+    for (const p of v.pts) {
+      if (p.value == null) continue;
+      const x = ts.timeToCoordinate(p.time), y = v.series.priceToCoordinate(p.value);
+      if (x == null || y == null || x < 0 || x > plotW) continue;
+      const xx = Math.round(x) + 0.5; g.moveTo(xx, y0); g.lineTo(xx, y);
+    }
+    g.stroke();
+  }
+}
+function drawTris() {
+  const g = vcan.getContext("2d"), ts = chart.timeScale(), plotW = ts.width(), r = 6;
+  g.font = "11px -apple-system, Segoe UI, sans-serif"; g.textAlign = "center";
+  for (const m of triMarks) {
+    const b = barMap.get(m.time); if (!b) continue;
+    const x = ts.timeToCoordinate(m.time); if (x == null || x < 0 || x > plotW) continue;
+    const up = m.side === "buy";
+    const yb = candles.priceToCoordinate(up ? b.low : b.high); if (yb == null) continue;
+    const y = up ? yb + 10 : yb - 10;
+    const col = m.color || (up ? "#089981" : "#f23645");
+    if (m.text) { g.fillStyle = col; g.textBaseline = up ? "top" : "bottom"; g.fillText(m.text, x, up ? y + r + 3 : y - r - 3); }
+    g.fillStyle = col; g.beginPath();
+    if (up) { g.moveTo(x, y - r); g.lineTo(x - r, y + r); g.lineTo(x + r, y + r); }
+    else { g.moveTo(x, y + r); g.lineTo(x - r, y - r); g.lineTo(x + r, y - r); }
+    g.closePath(); g.fill();
+  }
+}
+const redrawV = () => requestAnimationFrame(() => { drawV(); drawTris(); });
+chart.timeScale().subscribeVisibleLogicalRangeChange(redrawV);
+chart.subscribeCrosshairMove(redrawV);
+new ResizeObserver(redrawV).observe($("chart"));
 
 function volBar(b) { return { time: b.time, value: b.volume, color: b.close >= b.open ? "rgba(8,153,129,.35)" : "rgba(242,54,69,.35)" }; }
 
@@ -147,33 +195,62 @@ function render(d, full) {
   if (full) {
     clearLines();
     candles.setData(d.bars);
+    barMap.clear(); for (const b of d.bars) barMap.set(b.time, b);
     volume.setData(d.bars.map(volBar));
     let i = 0;
     for (const [name, pts] of Object.entries(d.lines || {})) {
-      const lower = d.pane === "lower";
-      const s = chart.addLineSeries({ color: (d.colors || {})[name] || LINE_COLORS[i++ % LINE_COLORS.length], lineWidth: 2,
-        priceLineVisible: false, lastValueVisible: false, title: "",
-        priceScaleId: lower ? "osc" : "right" });
-      if (lower) chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.72, bottom: 0.02 } });
+      const lower = ((d.line_panes || {})[name] || d.pane) === "lower";
+      const scale = (d.line_scales || {})[name] || (lower ? "osc" : "right");
+      const opts = { color: (d.colors || {})[name] || LINE_COLORS[i++ % LINE_COLORS.length],
+        priceLineVisible: false, lastValueVisible: false, title: "", priceScaleId: scale };
+      if (scale === "oscbg") Object.assign(opts, { crosshairMarkerVisible: false,
+        autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 1 } }) });
+      const ltype = (d.line_types || {})[name];
+      if (ltype === "vline") opts.color = "rgba(0,0,0,0)";   // invisible; keeps the scale, canvas draws the line
+      const s = (ltype === "histogram" || ltype === "vline")
+        ? chart.addHistogramSeries(opts)
+        : ltype === "dots"
+        ? chart.addLineSeries({ ...opts, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5, crosshairMarkerVisible: false })
+        : chart.addLineSeries({ ...opts, lineWidth: (d.line_widths || {})[name] || 2, lineStyle: (d.line_styles || {})[name] || 0 });
+      const split = d.pane_split || 0.72;
+      if (scale === "oscbg") chart.priceScale("oscbg").applyOptions({ visible: false, scaleMargins: { top: split, bottom: 0.02 } });
+      if (lower) chart.priceScale("osc").applyOptions({ scaleMargins: { top: split + 0.02, bottom: 0.04 } });
       s.setData(pts);
       lineSeries[name] = s;
+      if (ltype === "vline") vlines.push({ name, series: s, pts: [...pts], color: (d.colors || {})[name] || "#FFEB3B" });
     }
-    if (d.pane === "lower") candles.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 0.32 } });
+    if (d.pane === "lower" || Object.values(d.line_panes || {}).includes("lower")) candles.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 1 - (d.pane_split || 0.72) + 0.04 } });
     else candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.18 } });
     chart.timeScale().scrollToRealTime();
   } else {
     // live update: only push bars at or after the last bar we had
-    for (const b of d.bars) if (b.time >= state.lastTime) { candles.update(b); volume.update(volBar(b)); }
+    for (const b of d.bars) if (b.time >= state.lastTime) { candles.update(b); volume.update(volBar(b)); barMap.set(b.time, b); }
     for (const [name, pts] of Object.entries(d.lines || {})) {
       const s = lineSeries[name]; if (!s) continue;
-      for (const p of pts) if (p.time >= state.lastTime) s.update(p);
+      const v = vlines.find(x => x.name === name);
+      for (const p of pts) if (p.time >= state.lastTime) {
+        s.update(p);
+        if (v) { const k = v.pts.findIndex(q => q.time === p.time); if (k >= 0) v.pts[k] = p; else v.pts.push(p); }
+      }
     }
   }
-  candles.setMarkers((d.markers || []).map(m => m.side === "buy"
+  // markers on lower-pane lines (e.g. yellow MACD slope-zero-cross dots)
+  const om = {};
+  for (const m of d.osc_markers || []) (om[m.series] = om[m.series] || []).push(
+    { time: m.time, position: m.position || "inBar", color: m.color, shape: m.shape || "circle", size: m.size ?? 0.5, text: m.text || "" });
+  for (const [name, s] of Object.entries(lineSeries)) if (s.setMarkers) s.setMarkers((om[name] || []).sort((a, b) => a.time - b.time));
+  const isSkip = m => m.color && !m.text;
+  triMarks = (d.markers || []).filter(m => !isSkip(m));
+  candles.setMarkers((d.markers || []).filter(isSkip).map(m => m.color
+    ? { time: m.time, position: m.side === "buy" ? "belowBar" : "aboveBar", color: m.color,
+        shape: m.text ? (m.side === "buy" ? "arrowUp" : "arrowDown") : "circle", size: m.text ? 1 : 0.7, text: m.text }
+    : m.side === "buy"
     ? { time: m.time, position: "belowBar", color: "#089981", shape: "arrowUp", text: m.text }
     : { time: m.time, position: "aboveBar", color: "#f23645", shape: "arrowDown", text: m.text }));
   state.lastTime = d.bars.length ? d.bars[d.bars.length - 1].time : null;
+  redrawV();
 
+  $("indicatorNote").textContent = d.indicator_note || "";
   const chg = d.change_pct;
   $("lgName").innerHTML = `${d.symbol} · ${d.tf} &nbsp;<span class="${chg >= 0 ? "up" : "down"}">${fmt(d.last)} ${chg == null ? "" : (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"}</span>` + rvolBadge(d.rvol, d.rvol_open);
   $("rvolNote").textContent = d.rvol == null ? "" :
@@ -211,7 +288,7 @@ async function poll(full) {
   inflight = true;
   const key = `${state.symbol}|${state.tf}|${state.ind}`;
   try {
-    const r = await fetch(`/api/bars?symbol=${encodeURIComponent(state.symbol)}&tf=${state.tf}&indicator=${state.ind}`);
+    const r = await fetch(`/api/bars?symbol=${encodeURIComponent(state.symbol)}&tf=${state.tf}&indicator=${state.ind}${qs.get("p") ? "&p=" + encodeURIComponent(qs.get("p")) : ""}`);
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || r.statusText);
     if (key !== `${state.symbol}|${state.tf}|${state.ind}`) return;   // user switched meanwhile
@@ -285,7 +362,7 @@ $("wlBtn").onclick = () => setWl($("app").classList.contains("nowl"));
   $("sym").value = state.symbol; markTf();
   try {
     const inds = await (await fetch("/api/indicators")).json();
-    for (const i of inds) $("ind").insertAdjacentHTML("beforeend", `<option value="${i.name}">${i.name}</option>`);
+    for (const i of inds) $("ind").insertAdjacentHTML("beforeend", `<option value="${i.name}">${i.label || i.name}</option>`);
     if (!inds.some(i => i.name === state.ind)) state.ind = "";
     $("ind").value = state.ind;
   } catch {}

@@ -1,0 +1,48 @@
+//@version=6
+// ══════════════════════════════════════════════════════════
+// SATS-SS OSCILLATOR — lower-pane companion for "SATS + SuperSmoother Filter"
+// ══════════════════════════════════════════════════════════
+// Author: Joyeb — ported from indicator-lab 'sats_ehlers_b1' lower pane
+//   Blue line   = SuperSmoother 12/26 oscillator (John Ehlers' 2-pole filter):
+//                 SuperSmoother(close, 12) - SuperSmoother(close, 26)
+//   Yellow line = slope turn (the oscillator changes direction) — a thin
+//                 vertical line from 0 to the oscillator value
+//   Use the SAME Fast/Slow here as in the main SATS-SS indicator.
+// ══════════════════════════════════════════════════════════
+indicator(title = "SATS-SS Oscillator (SuperSmoother 12/26)", shorttitle = "SATS-SS Osc", overlay = false, precision = 2)
+
+GRP_SS  = "〰️ SuperSmoother"
+GRP_VIS = "🎨 Visual"
+
+ssFastInput     = input.int(12, "SuperSmoother Fast", minval = 2, maxval = 100, group = GRP_SS)
+ssSlowInput     = input.int(26, "SuperSmoother Slow", minval = 3, maxval = 200, group = GRP_SS)
+colorBySlope    = input.bool(false, "Colour Line by Slope", group = GRP_VIS, tooltip = "Off: one blue line (like the local chart). On: green while rising, red while falling.")
+showTurnDots    = input.bool(false, "Dot at Each Turn", group = GRP_VIS)
+
+// ── SuperSmoother (same math as lab/filters.py and the main indicator) ──
+f_superSmoother(float src, int len) =>
+    float a1 = math.exp(-1.414 * math.pi / len)
+    float b1 = 2.0 * a1 * math.cos(1.414 * math.pi / len)
+    float c2 = b1
+    float c3 = -a1 * a1
+    float c1 = 1.0 - c2 - c3
+    var float ssOut = na
+    ssOut := bar_index < 2 ? src : c1 * (src + src[1]) / 2.0 + c2 * nz(ssOut[1], src) + c3 * nz(ssOut[2], src)
+    ssOut
+
+float ssOsc   = f_superSmoother(close, ssFastInput) - f_superSmoother(close, ssSlowInput)
+float ssSlope = ssOsc - ssOsc[1]
+bool  turnUp   = ssSlope > 0 and nz(ssSlope[1]) <= 0
+bool  turnDown = ssSlope < 0 and nz(ssSlope[1]) >= 0
+bool  turnAny  = turnUp or turnDown
+
+// ── Plots (all editable in Settings → Style) ──
+hline(0, "Zero Line", color = color.new(#787B86, 50), linestyle = hline.style_dashed)
+plot(turnAny ? ssOsc : na, "Slope Turn (yellow line)", color = color.new(#FFEB3B, 0), linewidth = 1, style = plot.style_histogram)
+color lineCol = colorBySlope ? (ssSlope >= 0 ? #00E676 : #FF5252) : #2962FF
+plot(ssOsc, "SuperSmoother Oscillator", color = lineCol, linewidth = 2)
+plot(showTurnDots and turnAny ? ssOsc : na, "Turn Dot", color = turnUp ? #00E676 : #FF5252, linewidth = 4, style = plot.style_circles)
+
+// ── Alerts ──
+alertcondition(turnUp,   title = "〰️ SuperSmoother Turned Up",   message = "SuperSmoother turned UP on {{ticker}} | TF: {{interval}} | Price: {{close}}")
+alertcondition(turnDown, title = "〰️ SuperSmoother Turned Down", message = "SuperSmoother turned DOWN on {{ticker}} | TF: {{interval}} | Price: {{close}}")

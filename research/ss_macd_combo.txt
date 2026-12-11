@@ -1,0 +1,20 @@
+SPY done
+QQQ done
+IWM done
+MU done
+AMD done
+
+break-even ~40% hit; random 34.2%
+                                                rule     n   kept   hit exp R A exp R C avg win R avg loss R option $/trade best sym $ best year $
+SATS + SuperSmoother + Adaptive MACD (BOTH same bar) 12138  14.0% 35.2%  +0.015  +0.045     +1.75      -0.94          -5.08      -3.92       -4.71
+         SATS + SuperSmoother only (current default) 22252  25.7% 35.0%  +0.021  +0.044     +1.70      -0.94          -5.18      -4.35       -4.63
+                           SATS + Adaptive MACD only 40684  47.0% 34.6%  +0.002  +0.022     +1.72      -0.94          -5.47      -4.56       -5.09
+                                   SATS + either one 50798  58.7% 34.6%  +0.007  +0.026     +1.70      -0.94          -5.43      -4.65       -5.10
+                                            all SATS 86572 100.0% 34.0%  -0.003  +0.010     +1.68      -0.94          -5.80      -5.35       -5.16
+
+BOTH rule by symbol:
+  SPY: n=2410 hit 36.1% expR(C) +0.065 opt -3.92
+  QQQ: n=2377 hit 36.3% expR(C) +0.071 opt -3.93
+  IWM: n=2481 hit 34.7% expR(C) +0.014 opt -5.18
+  MU: n=2468 hit 34.7% expR(C) +0.067 opt -5.33
+  AMD: n=2402 hit 34.4% expR(C) +0.011 opt -7.03

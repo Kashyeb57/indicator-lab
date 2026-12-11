@@ -1,0 +1,11 @@
+period=dev  trades=31953  price avgR=+0.035  (exit: 1 ATR stop or 30 min)
+structure                  $/trade   win%  avg cost $  edge % | $/trade by symbol
+ATM same-day                 -5.39   25.8          98  -5.492 | SPY:  -4.51  QQQ:  -4.70  IWM:  -5.12  MU:  -5.83  AMD:  -6.78
+ITM 1 strike same-day        -5.22   29.9         159  -3.285 | SPY:  -3.91  QQQ:  -4.09  IWM:  -4.43  MU:  -6.16  AMD:  -7.54
+ITM 1% same-day              -4.87   30.5         245  -1.987 | SPY:  -3.44  QQQ:  -3.38  IWM:  -3.91  MU:  -6.14  AMD:  -7.53
+ATM weekly                   -4.90   27.6         158  -3.101 | SPY:  -3.69  QQQ:  -3.83  IWM:  -4.41  MU:  -5.83  AMD:  -6.78
+ITM 1% weekly                -5.21   30.1         288  -1.808 | SPY:  -4.27  QQQ:  -4.13  IWM:  -3.98  MU:  -6.14  AMD:  -7.53
+ATM next week                -5.48   28.4         286  -1.914 | SPY:  -3.97  QQQ:  -4.14  IWM:  -4.08  MU:  -6.43  AMD:  -8.82
+ITM 1% next week             -6.42   28.8         402  -1.595 | SPY:  -5.36  QQQ:  -5.15  IWM:  -4.16  MU:  -7.47  AMD:  -9.98
+100 shares                   -1.59   35.2       19656  -0.008 | SPY:  -0.17  QQQ:  -0.37  IWM:  -0.75  MU:  -3.54  AMD:  -3.17
+ITM 1% weekly $/trade by year: 2019:-4.77  2020:-4.42  2021:-5.55  2022:-5.59  2023:-5.74
