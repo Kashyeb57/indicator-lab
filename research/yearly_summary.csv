@@ -32,3 +32,11 @@ noise_area_SPY,2026,209,,,,-3.2843,holdout
 noise_area_AMD,2024,169,,,,4.2315,holdout
 noise_area_AMD,2025,250,,,,-6.576,holdout
 noise_area_AMD,2026,209,,,,9.2211,holdout
+chart_rule,2019,6346,0.0039,36.6215,-5.2542,,dev
+chart_rule,2020,6620,0.0647,37.7946,-4.6955,,dev
+chart_rule,2021,6425,0.0275,37.5409,-5.7588,,dev
+chart_rule,2022,6243,0.0567,37.1616,-5.552,,dev
+chart_rule,2023,6319,0.0205,36.7621,-5.678,,dev
+chart_rule,2024,6125,0.0062,36.3102,-7.08,,holdout
+chart_rule,2025,6298,0.036,37.5516,-5.697,,holdout
+chart_rule,2026,5264,0.0087,36.8921,-23.0121,,holdout

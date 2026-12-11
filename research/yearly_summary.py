@@ -40,6 +40,24 @@ for sym in ("QQQ", "SPY", "AMD"):
     y = d.groupby(d.time.dt.year)["0"].apply(lambda r: ((1 + r).prod() - 1) * 100)
     rows.append(pd.DataFrame({"rule": f"noise_area_{sym}", "year": y.index, "n": d.groupby(d.time.dt.year).size().values, "ret_pct": y.values}))
 
+# The chart rule ("scalp": SATS flip kept by a SuperSmoother turn on that bar or 1 before, exit C).
+# lab/forward.py reproduces the research trades exactly (research/forward_parity.py); each period runs
+# separately, as the research did, so the volatility estimate starts at that period's first day.
+import sys
+sys.path.insert(0, str(R.parent))
+from lab import forward  # noqa: E402
+
+scalp = []
+for sym in ["SPY", "QQQ", "IWM", "MU", "AMD"]:
+    d = pd.read_csv(R.parent / "data" / "alpaca" / f"{sym}_1m.csv.gz", index_col=0, parse_dates=True)
+    for lo, hi in (("2019-01-01", "2024-01-01"), ("2024-01-01", None)):
+        part = d[(d.index >= lo) & ((d.index < hi) if hi else True)]
+        scalp.append(forward.run_symbol(sym, part, lo, arms=("scalp",), iv_from_lo=True))
+sc = pd.concat(scalp).assign(year=lambda t: pd.to_datetime(t.day).dt.year)
+for name, part in (("dev", sc[sc.year <= 2023]), ("holdout", sc[sc.year >= 2024])):
+    print(f"chart rule {name}: {len(part)} trades, {part.R.mean():+.3f} R, options {part.opt_model.mean():+.2f}")
+rows.append(by_year(sc, "chart_rule", "opt_model"))
+
 out = pd.concat(rows, ignore_index=True)
 out["period"] = out.year.map(lambda y: "dev" if y <= 2023 else "holdout")
 assert set(out.period) <= {"dev", "holdout"} and out.year.between(2019, 2026).all()
