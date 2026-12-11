@@ -3,7 +3,10 @@
 **Question:** do the 3-minute chart signals I was watching survive honest testing once option costs are charged?
 
 **Short answer:** no. Across 134,381 signals on SPY, QQQ, IWM, MU and AMD (2019 to 2026), no filter I tried
-beat option costs on held-out data. One stock strategy passed its pre-registered holdout, on QQQ only.
+beat option costs on held-out data. Of 10 rules run once on 2024 to 2026, 2 passed on price (QQQ noise-area
+momentum and the opening continuation); none paid for options.
+
+**All 38 tests, the chart, and build-year vs test-year charts:** https://joyebkashyeb.com.np/indicator-lab
 
 ## Rules I held myself to
 - Build and tune on **2019 to 2023** only. **2024 onward is the holdout.**
@@ -33,6 +36,7 @@ A hit = 1.5 ATR in profit before a 1 ATR stop within 30 minutes. Options need ab
 | Noise-area momentum, shares (holdout) | QQQ PASS (Sharpe 1.26), SPY and AMD fail |
 
 Every result, pre-registration and data-exposure note is in [PROGRESS.md](PROGRESS.md).
+Year-by-year numbers: [research/yearly_summary.csv](research/yearly_summary.csv) (made by `research/yearly_summary.py`).
 
 ## Forward test
 Three frozen rules (scalp, day start, opening continuation) were pre-registered on 2026-11-09 to be judged only on
