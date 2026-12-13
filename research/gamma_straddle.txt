@@ -1,0 +1,34 @@
+
+######## SPY ########
+
+== DEV 2024-25: 475 days, 5225 observations, priced 5199 (100%; dropped {'no_print': np.int64(26)}) ==
+  ALL  n= 5199 (100% priced)  LONG net    -8.75  SHORT net    -4.45 $/straddle | short net   -2.0% of premium | avg premium  218.82 | short worst  -1564.60, 5th pct   -58.60
+  LOW  n= 1736 (99% priced)  LONG net    -8.32  SHORT net    -4.88 $/straddle | short net   -1.9% of premium | avg premium  257.09 | short worst  -1564.60, 5th pct   -68.60
+  MID  n= 1730 (100% priced)  LONG net    -8.06  SHORT net    -5.14 $/straddle | short net   -2.2% of premium | avg premium  228.81 | short worst   -671.60, 5th pct   -64.15
+  HIGH n= 1733 (100% priced)  LONG net    -9.86  SHORT net    -3.34 $/straddle | short net   -2.0% of premium | avg premium  170.51 | short worst   -424.60, 5th pct   -40.60
+  HIGH-LOW short net +1.54 (90% CI -0.62 .. +3.63)  -> (1) no; (2) HIGH short -3.34 / LOW long -8.32 -> no
+
+== HOLDOUT 2026: 238 days, 2618 observations, priced 2612 (100%; dropped {'no_print': np.int64(6)}) ==
+  ALL  n= 2612 (100% priced)  LONG net    -7.75  SHORT net    -5.45 $/straddle | short net   -2.2% of premium | avg premium  243.41 | short worst   -451.60, 5th pct   -76.60
+  LOW  n= 1133 (100% priced)  LONG net    -8.62  SHORT net    -4.58 $/straddle | short net   -1.6% of premium | avg premium  286.40 | short worst   -451.60, 5th pct   -81.40
+  MID  n=  610 (100% priced)  LONG net    -7.08  SHORT net    -6.12 $/straddle | short net   -2.5% of premium | avg premium  243.37 | short worst   -405.60, 5th pct   -83.70
+  HIGH n=  869 (99% priced)  LONG net    -7.09  SHORT net    -6.11 $/straddle | short net   -3.3% of premium | avg premium  187.37 | short worst   -289.60, 5th pct   -59.20
+  HIGH-LOW short net -1.53 (90% CI -4.63 .. +1.60)  -> (1) no; (2) HIGH short -6.11 / LOW long -8.62 -> no
+
+SPY STEP 4 VERDICT: FAIL
+
+######## MU ########
+
+== DEV 2024-25: 97 days, 1067 observations, priced 941 (88%; dropped {'no_print': np.int64(126)}) ==
+  ALL  n=  941 (88% priced)  LONG net   -11.91  SHORT net   -10.23 $/straddle | short net   -7.5% of premium | avg premium  136.36 | short worst   -325.48, 5th pct   -60.42
+  LOW  n=  323 (87% priced)  LONG net   -10.32  SHORT net   -12.22 $/straddle | short net   -7.9% of premium | avg premium  154.65 | short worst   -325.48, 5th pct   -73.18
+  HIGH n=  618 (89% priced)  LONG net   -12.74  SHORT net    -9.19 $/straddle | short net   -7.2% of premium | avg premium  126.80 | short worst   -230.61, 5th pct   -54.53
+  HIGH-LOW short net +3.04 (90% CI -1.47 .. +8.38)  -> (1) no; (2) HIGH short -9.19 / LOW long -10.32 -> no
+
+== HOLDOUT 2026: 92 days, 1012 observations, priced 1004 (99%; dropped {'no_print': np.int64(8)}) ==
+  ALL  n= 1004 (99% priced)  LONG net   -52.50  SHORT net   -22.34 $/straddle | short net   -1.9% of premium | avg premium 1164.58 | short worst  -1814.23, 5th pct  -384.49
+  LOW  n=  390 (100% priced)  LONG net   -36.53  SHORT net   -45.47 $/straddle | short net   -3.6% of premium | avg premium 1275.23 | short worst  -1814.23, 5th pct  -473.81
+  HIGH n=  614 (99% priced)  LONG net   -62.65  SHORT net    -7.65 $/straddle | short net   -0.7% of premium | avg premium 1094.30 | short worst  -1520.77, 5th pct  -310.56
+  HIGH-LOW short net +37.82 (90% CI +11.60 .. +64.74)  -> (1) yes; (2) HIGH short -7.65 / LOW long -36.53 -> no
+
+MU STEP 4 VERDICT: FAIL

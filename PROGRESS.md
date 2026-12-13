@@ -646,3 +646,231 @@ RESULT (both periods, run once): FAIL on 5m.
 - DEV: b1 18,404 trades, hit 25.0% (1.5x a 5m ATR within 30 min is harder, so not comparable to 3m's 34%), exp R C +0.017 vs all-SATS +0.004; options -5.86.
 - Holdout: b1 10,015 trades, exp R C -0.009 vs all-SATS -0.007 (the filter adds nothing); options -15.01.
 - On 3m the same rule gave DEV +0.035 / holdout +0.018 (options -5.38 / -11.33). Verdict: stay on 3m; 5m is weaker on every measure.
+
+## 2026-12-11 Main filter + SATS-US together (research/ss_us_combo.py)
+PRE-REGISTRATION (before running either period): rules BOTH (SS b1 and US b1) and EITHER (SS b1 or US b1), 3m, same exit/options as ss_window.py.
+A rule "helps" only if its avg R (exp R C) beats SS b1 on BOTH DEV and holdout. Holdout is run once, with no tuning.
+RESULT (run once each):
+- DEV avg R: SS b1 +0.035 (31,953) | US b1 +0.021 | BOTH +0.040 (14,899) | EITHER +0.024 | US-only extras +0.012.
+- Holdout avg R: SS b1 +0.018 (17,687, opt -11.33) | US b1 -0.007 | BOTH +0.019 (8,381, opt -12.79) | EITHER -0.001 | US-only extras -0.021.
+- EITHER: FAIL. The trades only US keeps lose on 2024+.
+- BOTH: passes the letter of the rule (+0.040 vs +0.035; +0.019 vs +0.018), but the holdout gap is a tie (0.001R), it has half the trades, and options are worse (-12.79 vs -11.33). Not a real improvement; keep SS b1 as the main view.
+
+## 2026-12-11 Replay: Joyeb's month if he had traded the chart (research/replay_month.py)
+Data: data/alpaca/MU_1m_recent.csv.gz (new, from research/alpaca_recent.py, 2026-09-01..2026-12-11; the main MU file is untouched).
+sats_ehlers_b1 signal() on MU 3m, Nov 12 - Dec 11. Entry on each position change, exit on the next change / FLAT / 15:55. 1 ATM option, BS model.
+- 118 trades in 21 days, 26 winners. Same-day expiry: -6,756 (avg win +483, avg loss -210). This-Friday expiry: -7,839.
+- A $250 stop didn't help (-6,241 / -8,122): the losses were already small; the problem is the number of small whipsaws.
+- Price only (100 shares, before costs): +2,840. Big wins: Dec 9 call +4,039, Nov 19 put +1,440, Dec 1 call +1,275.
+- His actual month (Robinhood, 152 MU trades): -193 (91 wins / 23 losses, avg win +122, avg loss -491).
+
+## 2026-12-11 Main view vs REAL option prices, MU, Nov 12 - Dec 11 (research/options_chart_test.py)
+Contract each day = call and put with the strike nearest MU's 09:30 open. Same-day expiry where listed (26 of 42 pairs); otherwise the nearest expiry.
+Prices are real Alpaca 1-min trade prints; the spread is modelled (no historical quotes).
+- A) sats_ehlers_b1 run on the OPTION's own 3m chart, long only: 78 trades, 23 wins, net +5,306 (gross +8,836).
+  Calls +4,364, puts +942. One trade (Dec 9 call 21.35 -> 70.90, +4,815) is 91% of it. Without the top 3 trades: about -2,571.
+- B) MU-chart signals, real prints: 97 trades, 18 wins, net -2,226 (gross +1,625); calls +702, puts -2,928.
+  The BS model had said -6,756, so it was too pessimistic. Known quirks: 3 entries after 15:54 (about -472) should be dropped,
+  and contracts are fixed at the open strike, so later trades can use far out-of-the-money contracts.
+- His real month: -193. One month is far too small to judge; A deserves a pre-registered test on 2024+ option data (Alpaca has data from Feb 2024).
+
+## 2026-12-11 Quant Velocity (Joyeb's Pine, defaults) on the option charts, Test A style (research/qv_options_A.py)
+Same 42 contracts and real prints. Long only: buy on QV BUY, sell on QV EXIT or 15:55. 9 contracts skipped (fewer than 220 3m bars for the 200 EMA).
+- 31 trades, 8 wins, net -4,940 (gross -2,615). Calls 13 trades -2,413; puts 18 trades -2,527. Avg win +591, avg loss -420. Without the best 3: -8,185.
+- It missed Dec 9 (the +4,815 SATS-A trade). The 200 EMA on an option chart reaches back ~1.5 days into a different price level (decay/moneyness), so the trend filter fits option charts poorly.
+- Compare SATS main view on option charts (A): 78 trades, net +5,306. Verdict: QV on option charts is much worse.
+
+## 2026-12-11 SS + US where the US turn comes on the same candle as the SS turn or 1 before it (research/ss_us_lead.py)
+PRE-REGISTRATION (before running): rule = SS b1 keeps the flip AND the US turned the same way on the SS-turn candle or 1 candle before it.
+It "helps" only if avg R beats SS b1 on BOTH DEV and holdout. Holdout run once, no tuning.
+RESULT: FAIL. DEV +0.040 (18,011) vs SS b1 +0.035; holdout +0.016 (10,066, opt -13.28) vs SS b1 +0.018 (opt -11.33).
+The trades it removes (SS kept, US not leading) did better on the holdout (+0.020, opt -8.75). Keep SS b1.
+
+## 2026-12-12 Skip signals whose own candle is already big (research/ss_bigbar.py)
+Idea from MU Dec 11 SELL 23: the 3m signal candle had already fallen $11, so the signal came after the move.
+PRE-REGISTRATION (before running): rule = SS b1, but skip the signal when its candle range (high-low) > 1.5 x ATR.
+It "helps" only if avg R beats SS b1 on BOTH DEV and holdout. 1.0 and 2.0 ATR are shown for information only, not chosen from these results.
+RESULT: FAIL, and the opposite of the idea. Rule (skip > 1.5 ATR): DEV +0.035 (26,131) = SS b1 +0.035; holdout +0.010 (opt -12.70) vs +0.018 (opt -11.33).
+The SKIPPED big-candle signals were the better ones: DEV 35.4% hit, +0.035R, opt -4.69; holdout 36.4% hit, +0.056R, opt -4.65 (SS b1 average -11.33).
+Big signal candles tend to continue (momentum), not reverse. MU Dec 11 was the exception, not the rule.
+POST-HOC (seen on the holdout, so NOT confirmed): "only big-candle signals" looks better. It can only be checked on new data from 2026-12-14 onward.
+Info-only 1.0 ATR cut: DEV +0.053 / holdout +0.042 avg R, options no better. Also post-hoc, not a result.
+
+## 2026-12-12 MU gamma exposure at the Dec 11 09:57 drop (research/gex_dec11.py)
+Alpaca OI dated 2026-12-10 (= positioning at Dec 11 open). IV per expiry from ATM call prints at ~09:55. Naive dealer convention (long calls, short puts).
+- GEX at 732.6: +$205M per 1% move (0DTE alone +$183M). Positive from 700 to 763, with no gamma flip.
+- Positive gamma means dealer hedging dampens moves and favours snap-backs, which fits the fast reversal.
+- Strike levels: 720 had 12,875 OI (0DTE 3,204 calls / 1,503 puts), the biggest 0DTE OI below price; the low was 719.56.
+  730 (0DTE 4,285 calls) was where price returned within minutes. 750 was the biggest 0DTE call strike (6,284); MU reached the 750s later that morning.
+- Caveats: dealer side is assumed; OI is from the prior close (intraday 0DTE flow unknown); this explains the backdrop, not the trigger.
+Idea: each day's 0DTE contracts keep their pre-expiry OI, so a daily MU GEX history (2024+) can be built and SATS signals split by GEX regime.
+
+## 2026-12-12 SATS signals by MU gamma regime (research/gex_regime.py)
+Data: MU contracts expiring on each day (0DTE; mostly Fridays before late 2026) with Alpaca pre-expiry open interest, Feb 2024 - Dec 11 2026.
+Gamma at the 09:30 open: Black-Scholes, IV = lab realized_iv model, naive dealer sign (calls +, puts -).
+ratio = (call gamma $ - put gamma $) / (call + put).
+PRE-REGISTRATION (before running): signals = sats_ehlers_b1 kept flips on MU 3m on expiry days; outcome = exp R C (1 ATR stop / 30 min) + options model, as ss_window.py.
+DEV = 2024-02-01..2025-12-31, HOLDOUT = 2026-01-01..2026-12-11 (run once).
+Hypothesis: LOW-gamma days (ratio below the DEV median) beat HIGH-gamma days.
+Pass = on both DEV and holdout, LOW avg R > HIGH avg R and LOW avg R > all expiry-day signals. Sign of net GEX is reported for information.
+RESULT: FAIL. 192 expiry days (DEV 100, HOLDOUT 92); DEV median ratio +0.233; 29% of days had negative net GEX.
+- DEV: LOW -0.038R (245) vs HIGH -0.013R (245); options LOW -7.21 vs HIGH -11.21.
+- HOLDOUT: LOW +0.024R (266) vs HIGH +0.045R (166); options LOW -44.59 vs HIGH -63.56.
+- Info, net GEX sign: DEV negative -0.287R vs positive +0.076R; HOLDOUT negative +0.046R vs positive +0.026R. The direction flipped, so no stable effect.
+- LOW gamma lost less on options in both periods, but that was not the pre-registered measure. It's an idea to check on new data only.
+- Limits: 0DTE-only OI (weekly expiries), naive dealer sign, IV from the realized-vol model, small samples.
+
+## 2026-12-12 Skip signals stretched far from VWAP (research/ss_vwap.py)
+Idea from Dec 11: the put was bought about 3 VWAP bands below the day's fair price, right before a snap back.
+PRE-REGISTRATION (before running): rule = SS b1, but skip a SELL when the signal-bar close is below VWAP - 2 sd, and skip a BUY above VWAP + 2 sd
+(session VWAP and volume-weighted sd on 3m bars). It "helps" only if avg R beats SS b1 on BOTH DEV and holdout. The 1-band versions are information only.
+RESULT: FAIL. Rule: DEV +0.036 (30,537) vs SS b1 +0.035; holdout +0.016 (16,978, opt -11.58) vs +0.018 (opt -11.33).
+Stretched signals are rare (about 4%) and were NOT bad: DEV +0.001R / opt -4.81; holdout 36.7% hit, +0.066R, opt -5.21 (MU +0.254R).
+Same lesson as the big-candle test: extreme moves continue more often than they snap back. Dec 11 was the exception.
+Chart: sats_ehlers_b1 now shows session VWAP + 1/2 sd bands (purple; DEFAULTS vwap=1; base default 0; &p=vwap:0 hides them). Tests: 61 passed.
+
+## 2026-12-12 SSRN research programme (14 papers found; 7 testable with our data). Test 1: market intraday momentum (research/intraday_momentum.py)
+Papers: Baltussen, Da, Lammers, Martens (JFE 2021); Gao, Han, Li, Zhou (JFE 2018).
+PRE-REGISTRATION (before running): SPY, QQQ, IWM 1-min. ROD = previous close -> 15:30 close. Trade 15:30 close -> 15:59 close in the sign of ROD.
+Primary measure = avg return per trade in bps; shares cost 1 cent/share each side.
+Pass = net-of-cost average > 0 on BOTH DEV (2019-2023) and HOLDOUT (2024+, run once), pooled over the 3 ETFs.
+Gao's first-half-hour version (prev close -> 10:00 predicts the last 30 min) is reported for information.
+RESULT Test 1: FAIL. ROD momentum DEV +1.30 bps net (t=+1.94, hit 51.4%) but HOLDOUT -3.09 bps (t=-5.82, hit 46.6%): it REVERSED in 2024+.
+This fits Adams et al. / Dim-Eraker-Vilkov (0DTE dealer long gamma -> less momentum, more reversal). "Fade the day into the close" is post-hoc and needs new data.
+
+## 2026-12-12 Test 2: opening-range reversal (Ladia 2026) (research/opening_reversal.py)
+PRE-REGISTRATION (before running): SPY, QQQ, IWM. OR return = 09:30 open -> 09:59 close. Trade 09:59 close -> 10:59 close AGAINST the sign of the OR return.
+Shares, 1 cent/share each side. DEV = 2022-05-16..2023-12-29 (0DTE era), HOLDOUT = 2024+ (run once). Pass = net avg > 0 in both.
+2019-2021 (before 0DTE) is shown as a placebo, and 10:00 -> close as information.
+RESULT Test 2: FAIL. Fading the first 30 min lost money in every period (placebo -3.00, DEV -2.00, holdout -0.89 bps net, hold 1h).
+The opening move tends to CONTINUE on ETFs. Ladia's Dow-futures reversal does not replicate here.
+Pattern so far (info): early-session moves continue, but the late session (15:30-16:00) reverses since 2023/24.
+
+## 2026-12-12 Test 3: gamma walls / expiry pinning on MU (Cenobar & Fazeli; Chopra) (research/pin_walls.py)
+PRE-REGISTRATION (before running): MU expiry days with cached pre-expiry OI (data/options/oi).
+Wall = the strike with the largest total OI (calls+puts) within +/-5% of the 13:00 price.
+Placebo = the mirror strike at the same distance on the other side of the 13:00 price (nearest listed strike).
+Pin score = |close - placebo| - |close - wall|. Pass = mean pin score > 0 AND share of days closer to the wall > 50%, on BOTH DEV (2024-2025) and HOLDOUT (2026).
+RESULT Test 3: FAIL. DEV: 91 days, pin score +$0.30 (t=+1.22), closer to wall 56.0%. HOLDOUT: 90 days, -$1.61 (t=-0.80), 44.4%.
+No reliable pinning to the biggest OI strike on MU expiry days. This matches Cenobar & Fazeli and Ahmed ("walls" are not a directional edge).
+Dec 11's 720 bounce was one day, not a pattern.
+Remaining testable papers: #2/#3 SPY 0DTE gamma regime (needs SPY OI history fetched), #8 gamma -> next-30-min volatility (SPY).
+
+## 2026-12-12 Tests 4-5: SPY 0DTE gamma (Dim-Eraker-Vilkov; Adams et al.; Ardia & Vaudescal) (research/spy_gamma.py)
+Data: SPY contracts expiring each day (0DTE), Alpaca pre-expiry OI, strikes within +/-5% of the open, Feb 2024 - Dec 11 2026.
+Net GEX at each half-hour mark t (10:00..15:30): Black-Scholes gamma with S_t, minutes to 16:00, IV = lab realized_iv model; calls +, puts - (naive dealer sign).
+DEV = 2024-02-01..2025-12-31, HOLDOUT = 2026 (run once).
+PRE-REGISTRATION Test 4 (direction): r_prev = return over the 30 min before t, r_next = the 30 min after t. Shares cost 1 cent/share each side.
+  Pass = in NEGATIVE-GEX observations "follow r_prev" nets > 0 AND in POSITIVE-GEX observations "fade r_prev" nets > 0, on BOTH periods.
+PRE-REGISTRATION Test 5 (volatility): within each half-hour slot, Spearman correlation between net GEX at t and realized variance of the next 30 min (sum of squared 1-min returns).
+  Pass = the slot-average correlation < 0 on BOTH periods.
+RESULTS Tests 4-5 (713 SPY days, 7,843 half-hour observations; 40% with negative net GEX):
+- Test 4 (direction): FAIL. DEV: neg-GEX follow -0.60 bps, pos-GEX fade -0.45 bps. HOLDOUT: -0.71 / -0.43 bps. Gamma does not tell direction.
+- Test 5 (volatility): PASS. Slot-average Spearman(GEX, next-30-min RV) DEV -0.413, HOLDOUT -0.442; all 11 slots negative in both.
+  Top-GEX-tercile RV is only 25-31% of the bottom tercile.
+  Robustness (after the fact): with day-clustered rank regression controlling for previous-30-min RV and IV, and with fixed-IV (15%) gamma,
+  the GEX coefficient stays -0.095..-0.152 (t about -10) in both periods.
+  So high positive dealer gamma means a much calmer next 30 minutes. This replicates Ardia & Vaudescal and matches Ahmed (vol yes, direction no).
+NEXT (pre-register first): SATS b1 option trades on SPY split by GEX at signal time. Idea: buy options only when gamma is low or negative (moves big enough to beat costs).
+
+## 2026-12-13 Test 6: SATS b1 SPY signals split by dealer gamma at signal time (research/sats_by_gamma.py)
+Signals: sats_ehlers_b1 kept flips on SPY 3m (09:42-15:22), Feb 2024 - Dec 11 2026. Exit: 1 ATR stop or 30 min. Options: ATM 0DTE, BS model (IV 1.15x realized) + costs, as ss_window.py.
+GEX at the decision minute (signal-bar close): 0DTE OI (data/options/oi/SPY_*.json), S = that close, minutes to 16:00, same method as spy_gamma.py.
+Gamma percentile = its rank among the DEV-period half-hour observations of the same time slot (research/spy_gamma_obs.csv).
+LOW = percentile <= 1/3, HIGH = > 2/3.
+PRE-REGISTRATION (before running): DEV = 2024-02..2025-12, HOLDOUT = 2026 (run once).
+Pass = option $/trade of LOW > ALL signals AND LOW > HIGH, in BOTH periods. Avg R and "net GEX < 0" are reported for information.
+RESULT Test 6: PASSES THE LETTER of the rule, but weak in the holdout.
+- DEV (2,352 signals): ALL -2.81 $/trade; LOW +1.65; MID -3.92; HIGH -6.58. Day-block bootstrap LOW-HIGH +8.23 (90% CI 1.12..17.1).
+- HOLDOUT (1,240): ALL -7.27; LOW -6.01; MID -8.83; HIGH -7.90. LOW-HIGH +1.88 (90% CI -3.8..7.7, not significant); LOW itself -6.01 (CI -10.4..-1.4, still losing).
+- Avg R was not better in LOW (DEV +0.040 vs ALL +0.049; HOLDOUT +0.037 vs +0.043). The gain is only on the option side (bigger moves pay for decay).
+Verdict: low gamma helps option buyers in the right direction, but in 2026 it does not turn SATS option trades profitable. Not a stand-alone edge; a useful "when not to buy options" input.
+
+## 2026-12-13 Step 1: Test 6 re-priced with REAL SPY 0DTE option prints (research/real_prints_gamma.py)
+Same 3,592 trades (research/sats_by_gamma.csv now has entry/exit minute, strike, exit kind). Contract = SPY 0DTE at the model's ATM strike.
+Entry = print at the entry minute (open, or the nearest print within 3 min); exit = close print for time exits, VWAP print for stop exits (lab.optreal.price_at).
+Cost = lab.forward.half_spread each side (no historical quotes exist).
+PRE-REGISTRATION (before running): same rule as Test 6 on real-print net $/trade: LOW > ALL and LOW > HIGH in BOTH periods (DEV 2024-25, HOLDOUT 2026).
+Also reported: LOW mean with a day-block bootstrap 90% CI, and model vs real on the same trades.
+RESULT Step 1 (real prints, 3,579 of 3,592 trades priced): FAIL in the holdout.
+- DEV: ALL +0.31 $/trade; LOW +3.13; MID +0.15; HIGH -2.67 (LOW-HIGH CI -0.5..12.9).
+- HOLDOUT 2026: ALL -1.87; LOW -2.38; MID -2.09; HIGH -0.97. LOW is worse than ALL and HIGH, so the gamma split does not hold.
+- Big finding: the BS model was too pessimistic by about $3-7/trade. On REAL prints, SATS b1 SPY 0DTE options are near break-even (+0.31 DEV, -1.87 2026) after the modelled spread.
+Step 2 DONE: live SPY gamma badge on the localhost chart (live/gamma.py + /api/bars for SPY + index.html badge next to RVOL).
+Reference = 2024-25 half-hour observations per slot (10:00..15:00). It's information only, not a signal.
+
+## 2026-12-13 Step 3: FORWARD TEST (new data only, from 2026-12-14). research/forward_ideas.py -> research/forward_ideas.csv
+Pre-registered now, before the data exists. Each idea is judged only on days from 2026-12-14 on. Review after 60 trading days (about mid-March 2027).
+Pass = net mean > 0 with t > 1.5.
+  F1 "fade the close": SPY/QQQ/IWM, ROD = prev close -> 15:29 close; trade 15:29 -> 15:59 AGAINST the ROD sign; shares, 1 cent/side.
+  F2 "follow the morning": SPY/QQQ/IWM, OR = 09:30 open -> 09:59 close; trade 09:59 -> 10:59 WITH the OR sign; shares, 1 cent/side.
+  F3 "big-candle signals": sats_ehlers_b1 kept signals on SPY QQQ IWM MU AMD whose signal candle range > 1.5 x ATR; exit 1 ATR stop / 30 min; avg R.
+
+## 2026-12-13 MU focus (Joyeb: "do MU not SPY"). Step 1-MU: MU main-view signals with REAL option prints (research/mu_real_prints.py)
+Signals: sats_ehlers_b1 kept flips on MU 3m, 09:42-15:22, Feb 2024 - Dec 11 2026. Exit: 1 ATR stop or 30 min.
+Contract: lab.optreal.choose = ATM strike, the week's last expiry (same-day on expiry days). Prints via price_at; half_spread each side. The BS weekly model is shown for comparison.
+PRE-REGISTRATION (before running): "tradable on real prices" = net $/trade > 0 in BOTH DEV 2024-25 and HOLDOUT 2026.
+Information only: expiry-day (0DTE) vs other days; bootstrap 90% CI.
+RESULT Step 1-MU (3,236 of 3,567 signals priced): FAIL.
+DEV 2024-25: -$6.32/trade (90% CI -7.56 to -4.99), model -9.21, n=2078, win 27.7%.
+HOLDOUT 2026: -$42.61/trade (CI -56.08 to -29.57), model -67.02, n=1158 (bigger $ because MU price and premiums are much higher in 2026).
+Info only: 2026 expiry-day (0DTE) +13.88 on n=226, but DEV 0DTE was -5.24. That is not a pass, and should not be traded without a new pre-registered test.
+Underlying avg R is ~0 in both periods, so the signal itself has no edge; real prints only lose less than the BS model.
+
+## 2026-12-13 Step 2-MU: does MU's own options gamma predict MU's next-30-min volatility? (research/mu_gamma.py)
+Data: MU 1m bars; MU days with a SAME-DAY expiry and >=10 contracts with OI (cache data/options/oi/MU_*.json): DEV 2024-25 = 100 days, HOLDOUT 2026 = 92 days.
+Other days are excluded: the OI stored for a later expiry is its pre-expiry OI = future information.
+Measure (same as SPY Test 5): naive dealer GEX = sum(+calls/-puts) gamma*OI*100*S^2*0.01, BS gamma with realized IV, at 10:00..15:30 every 30 min. Target = realized variance of the next 30 one-minute returns.
+PRE-REGISTRATION (before running). PASS only if ALL hold in BOTH DEV and HOLDOUT:
+ (a) the slot-average Spearman(GEX, next-30-min RV) <= -0.10;
+ (b) >= 9 of 12 slots are negative;
+ (c) within-slot ranks, rank(RV_next) ~ rank(GEX) + rank(RV_prev) + rank(IV), SE clustered by day: GEX coef < 0 with t <= -2. (This is pre-registered here; for SPY it was only a robustness check.)
+Info only: the fixed-15%-IV GEX version; the tercile RV ratio.
+RESULT Step 2-MU: PASS (all three parts, both periods). 189 expiry days, 2,079 observations. The 15:30 slot has no full next 30 min, so it is 11 slots, not 12; all 11 negative in both periods.
+DEV: Spearman -0.248; GEX coef -0.082 (t=-3.17) after RV_prev and IV. HOLDOUT 2026: Spearman -0.296; GEX coef -0.115 (t=-4.44).
+High-gamma expiry days: the next 30 min moves about half as much (top/bottom tercile RV ratio 0.49 / 0.52).
+Caveats: expiry days only (mostly Fridays); this predicts the SIZE of moves, not their direction. Past volatility (t~15) is still the main predictor; gamma adds a smaller, real piece.
+
+## 2026-12-13 Step 3-MU: MU main-view signals split by gamma at entry, REAL option prints (research/mu_gamma_split.py)
+Days: MU same-day-expiry days in the OI cache (as Step 2-MU). Signals, contract, exit and costs: as Step 1-MU (b1 kept flips 09:42-15:22, exit C, lab.optreal.choose = the same-day expiry ATM contract, half_spread each side).
+Gamma at entry: naive dealer GEX from that day's expiring contracts at the entry minute (realized IV). LOW = GEX < 0, HIGH = GEX >= 0 (sign, because the $ size scales with MU's price, which rose ~10x).
+PRE-REGISTRATION (before running). PASS only if in BOTH DEV 2024-25 and HOLDOUT 2026:
+ (a) LOW-gamma net real $/trade > 0, AND
+ (b) LOW-gamma $/trade > HIGH-gamma $/trade.
+Info: underlying avg R and win rate per group; bootstrap 90% CI by day.
+RESULT Step 3-MU: FAIL. (b) holds (LOW loses less than HIGH in both periods), but (a) fails (LOW is still negative in both).
+DEV: LOW -$3.17 (n=151, CI -8.32 to +1.98) vs HIGH -$6.27 (n=307). HOLDOUT 2026: LOW -$13.60 (n=164, CI -65 to +40) vs HIGH -$35.63 (n=253).
+The stock move is not better on low-gamma days (avg R -0.16 DEV, -0.06 2026). Low gamma makes moves bigger in BOTH directions, not more in the signal's direction.
+Note: this run covers all 92 expiry days in 2026 (417 trades, net negative). It does not confirm Step 1-MU's info-only "+13.88 expiry-day" subset (226 trades, flagged by the contract's expiry date).
+
+## 2026-12-13 Live chart: MU gamma badge (information only)
+live/gamma.py now has gamma(sym, df1m) for SPY and MU (spy_gamma kept as a wrapper; old file saved as live/gamma_spy_only_backup.py). MU percentile vs 2026 same-slot observations (research/mu_gamma_obs.csv), because $ gamma scales with price. On days with no MU same-day expiry it shows "No MU expiry today: no gamma reading".
+live/server.py adds gamma for SPY and MU; index.html badge shows symbol, level, percentile, sign and $M, with a tooltip saying it predicts move SIZE, not direction. 61 tests pass. Server restarted; checked in the browser: MU Gamma HIGH · 85th pct (Fri 12-11 close).
+
+## 2026-12-13 Step 4: does gamma's move-SIZE forecast beat REAL option prices? ATM straddles by gamma (research/gamma_straddle.py)
+Question: Test 5 / Step 2-MU showed high dealer gamma -> smaller next-30-min moves. Options already charge for expected moves
+(implied vol). This asks whether gamma knows MORE than the option price: is a 30-min ATM straddle cheaper/dearer than it should be by gamma level?
+Observations: the existing half-hour observations (research/spy_gamma_obs.csv, research/mu_gamma_obs.csv), slots 10:00..15:00
+(15:30 has no full next 30 min). SPY = every day with 0DTE OI; MU = same-day-expiry days only (as Step 2-MU).
+Straddle: same-day-expiry ATM call + put at ONE strike = the listed strike nearest the minute-t close (contracts from data/options/oi/{SYM}_{day}.json).
+Entry = print at minute t+1 open (lab.optreal.price_at 'o'), exit = print at minute t+30 close ('c'), both legs; a leg with no print within 3 min -> observation dropped and counted.
+Cost = lab.forward.half_spread per leg per side (4 half-spreads per straddle). Money = $ per straddle (x100).
+LONG net = (out - in) - costs; SHORT net = (in - out) - costs.
+Gamma buckets: SPY = within-slot GEX percentile vs the DEV (2024-25) observations of the same slot, LOW <= 1/3, HIGH > 2/3 (as Test 6).
+MU = sign (LOW = GEX < 0, HIGH = GEX >= 0), because MU's $ gamma scales with its ~10x price rise (as Step 3-MU).
+DEV = 2024-02..2025-12, HOLDOUT = 2026 (run once). Exposure note: 2026 gamma-vs-move-size was already seen (Test 5, Step 2-MU);
+2026 straddle prices by gamma have NOT been looked at.
+PRE-REGISTRATION (written 2026-12-13 10:34 CT, before any straddle price was loaded). Per symbol, PASS only if in BOTH DEV and HOLDOUT:
+ (1) SHORT-straddle net $ in HIGH gamma > SHORT-straddle net $ in LOW gamma, with the day-block bootstrap 90% CI of (HIGH - LOW) entirely above 0
+     (gamma sorts option P&L, not just stock moves); AND
+ (2) at least one side is tradable after costs: HIGH-gamma SHORT net > 0, OR LOW-gamma LONG net > 0.
+Info only: ALL-observations short/long net (the general option premium), net as % of entry premium, priced share, worst and 5th-percentile
+short-straddle result per bucket (short straddles can lose far more than they make).
+RESULT Step 4: FAIL for SPY and MU (run once, 2026-12-13; full table in research/gamma_straddle.txt).
+SPY DEV (5199 priced of 5225): ALL long -8.75, short -4.45 $/straddle. HIGH short -3.34, LOW long -8.32. HIGH-LOW short +1.54 (CI -0.62..+3.63) -> (1) no, (2) no.
+SPY HOLDOUT (2612 of 2618): ALL long -7.75, short -5.45. HIGH short -6.11, LOW long -8.62. HIGH-LOW -1.53 (CI -4.63..+1.60) -> (1) no, (2) no.
+MU DEV (941 of 1067; early-2024 MU options thin): ALL long -11.91, short -10.23. HIGH short -9.19, LOW long -10.32. HIGH-LOW +3.04 (CI -1.47..+8.38) -> (1) no, (2) no.
+MU HOLDOUT (1004 of 1012): ALL long -52.50, short -22.34. HIGH short -7.65 (-0.7% of premium), LOW long -36.53. HIGH-LOW +37.82 (CI +11.60..+64.74) -> (1) yes, (2) no.
+Worst single short straddle: SPY -1564.60 (DEV), MU -1814.23 (2026).
+Reading: option prices already contain what dealer gamma knows. After costs neither buying nor selling 30-min ATM straddles makes money in any gamma bucket.
+Gamma stays a move-SIZE forecast (shown on the site's main chart as information), not a trade.
