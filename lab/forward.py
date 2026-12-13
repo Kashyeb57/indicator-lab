@@ -144,10 +144,11 @@ class _Ctx:
                 "usd_share": s * (S1 - S0), "hit15": hit15, "strike_model": K, "opt_model": 100 * (po - pi)}
 
     # ---- the three arms -------------------------------------------------------------------------
-    def scalp_signals(self):
-        """(3m bar index, side) of every chart-rule signal. Shared with paperbot, so live = research."""
+    def scalp_signals(self, lo=9 * 60 + 42, hi=15 * 60 + 22):
+        """(3m bar index, side) of every chart-rule signal whose bar starts lo..hi (New York minutes).
+        Shared with paperbot (which passes the whole session and applies its own hours), so live = research."""
         n = np.arange(len(self.b))
-        si = n[self.flip & (self.m3 >= 9 * 60 + 42) & (self.m3 <= 15 * 60 + 22)]
+        si = n[self.flip & (self.m3 >= lo) & (self.m3 <= hi)]
         out = []
         for f in si:
             s = int(self.raw_trend[f])

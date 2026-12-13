@@ -2,18 +2,20 @@
 
 The rule is lab/forward.py's scalp arm, unchanged (_Ctx.scalp_signals): a SATS flip on 3m bars kept by a
 SuperSmoother 12/26 turn on the flip bar or 1 before, flip bars 09:42-15:22 New York. Entry at market right
-after the signal bar closes; exit at a 1 ATR stop, after 30 minutes, or at the day's cutoff (15:56).
+after the signal bar closes; exit at a 1 ATR stop, when the SATS trend flips against the trade (the chart's grey
+FLAT circle or an opposite triangle), after 30 minutes, or at the day's cutoff.
+Hours (Joyeb, 2026-12-13), by the signal bar's close: stock 8:30-2:55 CT, options 8:35-2:20 CT; the end of each
+window is also that sleeve's cutoff (all its trades closed by then). Research used 8:42-2:25 CT signal bars.
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
 
 Sleeves, each switched on/off by the owner on the website (all OFF until he switches them on):
   stock    SPY and MU shares, $10,000 per trade, long or short; the stop is an Alpaca stop order (OTO leg)
   spy_opt  SPY same-day calls (long signal) / puts (short signal)
   mu_opt   MU calls / puts at the nearest expiry
-  Options: 5 contracts a trade at the strike nearest the price (at the money), skipped if 5 cost more than
-  what is left of the sleeve's $10,000; a sleeve stops for the day after a $2,500 realized loss and for good
-  after losing its $10,000 budget. They enter only on signals ending by 14:30 New York and close by 15:00
-  (Alpaca rejects expiring-option orders after 15:15 / 15:30 and force-closes them). Their stop is the underlying
-  crossing 1 ATR, checked every minute on completed 1-min bars.
+  Options: 2 contracts a trade at the strike nearest the price (at the money), so a trade stays well under the
+  sleeve's $10,000; no loss limits (Joyeb, 2026-12-13). On expiry day Alpaca takes no OPENING orders after 15:15
+  New York (15:30 for SPY) and auto-liquidates from 15:30 / 15:45; closing orders are still accepted. Their stop is
+  the underlying crossing 1 ATR, checked every minute on completed 1-min bars.
 
 Safety: the only trading URL is Alpaca's PAPER endpoint (no live-money path). Client order ids are unique per
 signal, so a repeated run cannot enter twice. A position the bot did not record halts its sleeve. Switching a
@@ -48,11 +50,11 @@ SITE = "https://joyebkashyeb.com.np/_m"
 SYMBOLS = ("SPY", "MU")
 SLEEVES = {"stock": SYMBOLS, "spy_opt": ("SPY",), "mu_opt": ("MU",)}
 STOCK_USD = 10_000
-OPT_QTY = 5                                       # contracts a trade, at the money (Joyeb, 2026-12-13)
-OPT_DAY_LOSS = 2_500
-OPT_BUDGET = 10_000
+OPT_QTY = 2                                       # contracts a trade, at the money (Joyeb, 2026-12-13)
 HOLD = pd.Timedelta(minutes=30)
-STOCK_CUT, OPT_LAST, OPT_CUT = 15 * 60 + 56, 14 * 60 + 30, 15 * 60     # minutes after midnight, New York
+# Signal bar close, minutes after midnight New York: from .. cut; cut also closes the sleeve's trades for the day.
+STOCK_FROM, STOCK_CUT = 9 * 60 + 30, 15 * 60 + 55     # 8:30-2:55 CT
+OPT_FROM, OPT_CUT = 9 * 60 + 35, 15 * 60 + 20         # 8:35-2:20 CT
 LATE = pd.Timedelta(minutes=2)                    # a signal older than this is skipped (run was late)
 GAMMA_IV = {"SPY": 0.15, "MU": 0.45}              # the site badge's fixed-IV formula
 OCC = re.compile(r"^([A-Z]{1,6})(\d{6})([CP])(\d{8})$")
@@ -168,10 +170,17 @@ def last_signal(sym, d1, now_ny):
     j = len(ctx.b) - 1
     if j < 0 or ctx.b.index[j] != cut - pd.Timedelta(minutes=3):
         return None
-    for f, s in ctx.scalp_signals():
+    for f, s in ctx.scalp_signals(0, 24 * 60):               # the whole session; the sleeves apply their hours
         if f == j and ctx.A3[j] > 0:
             return s, float(ctx.A3[j]), cut
     return None
+
+
+def sats_trend(sym, d1, now_ny):
+    """SATS trend of each completed 3m bar by bar start: +1 up / -1 down (the chart line's green / red)."""
+    cut = now_ny.floor("3min")
+    ctx = _Ctx(sym, d1[d1.index < cut], cut.normalize())
+    return pd.Series(ctx.raw_trend, index=ctx.b.index)
 
 
 def net_gamma(rows, S, mins, iv):
@@ -325,6 +334,7 @@ def cycle(api, site, state, now, bars=None):
                 log(f"{s}: a position the bot did not open is in the account; no new {s} trades until it is closed")
 
         # --- exits
+        trend = {}
         for key, t in list(trades.items()):
             sleeve, sym = key.split(":")
             asset = t["asset"]
@@ -344,6 +354,11 @@ def cycle(api, site, state, now, bars=None):
                 hit = (after["low"] <= t["stop"]).any() if t["side"] > 0 else (after["high"] >= t["stop"]).any()
                 if len(after) and hit:
                     reason = "stop (underlying crossed 1 ATR)"
+            if not reason:
+                tr = trend[sym] = trend[sym] if sym in trend else sats_trend(sym, bars[sym], now_ny)
+                since = tr[tr.index >= pd.Timestamp(t["signal_end"]).tz_convert(NY).tz_localize(None)]
+                if (since != t["side"]).any():
+                    reason = "SATS flipped against it (grey FLAT / opposite triangle)"
             if reason:
                 try:
                     for o in [o for o in open_orders if o["symbol"] == asset]:
@@ -365,7 +380,6 @@ def cycle(api, site, state, now, bars=None):
                     log(f"{key}: exit failed, retry next minute ({err_text(e)})")
 
         # --- entries
-        stats = sleeve_stats(round_trips(fills), today)
         for sleeve, syms in SLEEVES.items():
             if not control.get(sleeve) or sleeve in halted:
                 continue
@@ -378,6 +392,9 @@ def cycle(api, site, state, now, bars=None):
                 px = float(d1["close"].iloc[-1])
                 cid = f"pb-{sleeve}-{sym}-{int(end.tz_localize(NY).timestamp())}"
                 end_min = end.hour * 60 + end.minute
+                start, cut = (STOCK_FROM, STOCK_CUT) if sleeve == "stock" else (OPT_FROM, OPT_CUT)
+                if not start <= end_min < cut:
+                    continue
                 try:
                     if sleeve == "stock":
                         qty = int(STOCK_USD // px)
@@ -387,26 +404,11 @@ def cycle(api, site, state, now, bars=None):
                                 "stop_loss": {"stop_price": f"{stop:.2f}"}, "client_order_id": cid}
                         asset, due = sym, min(end + HOLD, now_ny.normalize() + pd.Timedelta(minutes=STOCK_CUT))
                     else:
-                        st = stats[sleeve]
-                        if end_min > OPT_LAST:
-                            continue
-                        if st["total"] <= -OPT_BUDGET or st["today"] <= -OPT_DAY_LOSS:
-                            if state.get("limit_logged", {}).get(sleeve) != today:
-                                state.setdefault("limit_logged", {})[sleeve] = today
-                                log(f"{sleeve}: loss limit reached (today {st['today']:+.0f}, total {st['total']:+.0f}); no entries")
-                            continue
                         asset = pick_contract(api, sym, side > 0, px, now_ny.date())
                         if not asset:
                             log(f"{key}: no option contract found")
                             continue
-                        q = api.data("/v1beta1/options/quotes/latest", symbols=asset, feed="indicative")
-                        ask = float(((q.get("quotes") or {}).get(asset) or {}).get("ap") or 0)
-                        qty, left = OPT_QTY, OPT_BUDGET + st["total"]
-                        if ask <= 0 or qty * ask * 100 > left:
-                            log(f"{key}: {qty} x {asset} at ask {ask:.2f} = ${qty * ask * 100:,.0f}, over the "
-                                f"sleeve's ${left:,.0f} left (or no quote); skipped")
-                            continue
-                        stop = round(px - side * a, 4)
+                        qty, stop = OPT_QTY, round(px - side * a, 4)
                         body = {"symbol": asset, "qty": str(qty), "side": "buy", "type": "market",
                                 "time_in_force": "day", "client_order_id": cid}
                         due = min(end + HOLD, now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT))
@@ -414,7 +416,8 @@ def cycle(api, site, state, now, bars=None):
                     order = api.post("/orders", body)
                     trades[key] = {"asset": asset, "side": side, "qty": qty, "stop": stop, "atr": round(a, 4),
                                    "entry_time": now.isoformat(timespec="seconds"), "due": due.tz_localize(NY).isoformat(),
-                                   "cid": cid, "order_id": order.get("id"), "gamma_musd": g, "price": px}
+                                   "cid": cid, "order_id": order.get("id"), "gamma_musd": g, "price": px,
+                                   "signal_end": end.tz_localize(NY).isoformat()}
                     log(f"{key}: ENTER {'buy' if body['side'] == 'buy' else 'sell short'} {qty} {asset} near {px:.2f}, "
                         f"stop {stop:.2f} on {sym}, exit by {ct(due)}")
                 except urllib.error.HTTPError as e:
@@ -443,8 +446,7 @@ def cycle(api, site, state, now, bars=None):
                  for k, t in trades.items()],
         "sleeves": sleeve_stats(done, today), "trades": done[-60:][::-1], "signals": seen,
         "events": events[-40:][::-1],
-        "limits": {"stock_usd": STOCK_USD, "opt_qty": OPT_QTY, "opt_day_loss": OPT_DAY_LOSS,
-                   "opt_budget": OPT_BUDGET},
+        "limits": {"stock_usd": STOCK_USD, "opt_qty": OPT_QTY},
     }
     try:
         site.publish(report)
