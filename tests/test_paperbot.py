@@ -18,7 +18,7 @@ class FakeApi:
 
     def __init__(self, positions=(), orders=(), fills=()):
         self.positions, self.orders, self.fills = list(positions), list(orders), list(fills)
-        self.posts, self.deletes = [], []
+        self.posts, self.deletes, self.ask = [], [], 1.6
 
     def get(self, path, **p):
         if path == "/clock":
@@ -39,7 +39,7 @@ class FakeApi:
 
     def data(self, path, **p):
         assert path == "/v1beta1/options/quotes/latest"
-        return {"quotes": {p["symbols"]: {"ap": 1.6, "bp": 1.5}}}
+        return {"quotes": {p["symbols"]: {"ap": self.ask, "bp": self.ask - 0.1}}}
 
     def post(self, path, body):
         self.posts.append(body)
@@ -165,10 +165,10 @@ def test_option_entry_and_underlying_stop(long_signal):
     api, site, state = FakeApi(), FakeSite({"spy_opt": True}), {}
     bot.cycle(api, site, state, NOW, bars=bars_at())
     o = api.posts[0]
-    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == str(int(2500 // 160))
+    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == "5"
     t = state["trades"]["spy_opt:SPY"]
     assert t["stop"] == 704.5 and t["due"] == "2026-12-14T11:00:00-05:00"
-    api.positions.append({"symbol": t["asset"], "qty": "15", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-600"})
+    api.positions.append({"symbol": t["asset"], "qty": "5", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-200"})
     later = datetime(2026, 12, 14, 15, 32, 10, tzinfo=timezone.utc)
     b = bars_at()
     extra = pd.DataFrame({"open": 705.0, "high": 705.1, "low": [704.4], "close": 704.6, "volume": 1.0},
@@ -185,3 +185,11 @@ def test_options_respect_loss_limits(long_signal):
     state = {"fills": api.fills}
     bot.cycle(api, FakeSite({"spy_opt": True}), state, NOW, bars=bars_at())
     assert api.posts == [] and any("loss limit" in e["m"] for e in state["events"])
+
+
+def test_options_skip_when_5_contracts_do_not_fit_the_budget(long_signal):
+    api = FakeApi()
+    api.ask = 20.01                                                      # 5 x $2,001 = $10,005 > $10,000
+    state = {}
+    bot.cycle(api, FakeSite({"spy_opt": True}), state, NOW, bars=bars_at())
+    assert api.posts == [] and any("over the sleeve's $10,000 left" in e["m"] for e in state["events"])

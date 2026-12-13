@@ -9,7 +9,8 @@ Sleeves, each switched on/off by the owner on the website (all OFF until he swit
   stock    SPY and MU shares, $10,000 per trade, long or short; the stop is an Alpaca stop order (OTO leg)
   spy_opt  SPY same-day calls (long signal) / puts (short signal)
   mu_opt   MU calls / puts at the nearest expiry
-  Options: at most $2,500 premium a trade; a sleeve stops for the day after a $2,500 realized loss and for good
+  Options: 5 contracts a trade at the strike nearest the price (at the money), skipped if 5 cost more than
+  what is left of the sleeve's $10,000; a sleeve stops for the day after a $2,500 realized loss and for good
   after losing its $10,000 budget. They enter only on signals ending by 14:30 New York and close by 15:00
   (Alpaca rejects expiring-option orders after 15:15 / 15:30 and force-closes them). Their stop is the underlying
   crossing 1 ATR, checked every minute on completed 1-min bars.
@@ -47,7 +48,7 @@ SITE = "https://joyebkashyeb.com.np/_m"
 SYMBOLS = ("SPY", "MU")
 SLEEVES = {"stock": SYMBOLS, "spy_opt": ("SPY",), "mu_opt": ("MU",)}
 STOCK_USD = 10_000
-OPT_TRADE_USD = 2_500
+OPT_QTY = 5                                       # contracts a trade, at the money (Joyeb, 2026-12-13)
 OPT_DAY_LOSS = 2_500
 OPT_BUDGET = 10_000
 HOLD = pd.Timedelta(minutes=30)
@@ -400,9 +401,10 @@ def cycle(api, site, state, now, bars=None):
                             continue
                         q = api.data("/v1beta1/options/quotes/latest", symbols=asset, feed="indicative")
                         ask = float(((q.get("quotes") or {}).get(asset) or {}).get("ap") or 0)
-                        qty = int(OPT_TRADE_USD // (ask * 100)) if ask > 0 else 0
-                        if qty < 1:
-                            log(f"{key}: {asset} ask {ask:.2f} is over the ${OPT_TRADE_USD:,} a-trade limit (or no quote); skipped")
+                        qty, left = OPT_QTY, OPT_BUDGET + st["total"]
+                        if ask <= 0 or qty * ask * 100 > left:
+                            log(f"{key}: {qty} x {asset} at ask {ask:.2f} = ${qty * ask * 100:,.0f}, over the "
+                                f"sleeve's ${left:,.0f} left (or no quote); skipped")
                             continue
                         stop = round(px - side * a, 4)
                         body = {"symbol": asset, "qty": str(qty), "side": "buy", "type": "market",
@@ -441,7 +443,7 @@ def cycle(api, site, state, now, bars=None):
                  for k, t in trades.items()],
         "sleeves": sleeve_stats(done, today), "trades": done[-60:][::-1], "signals": seen,
         "events": events[-40:][::-1],
-        "limits": {"stock_usd": STOCK_USD, "opt_trade_usd": OPT_TRADE_USD, "opt_day_loss": OPT_DAY_LOSS,
+        "limits": {"stock_usd": STOCK_USD, "opt_qty": OPT_QTY, "opt_day_loss": OPT_DAY_LOSS,
                    "opt_budget": OPT_BUDGET},
     }
     try:
