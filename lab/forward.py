@@ -144,7 +144,8 @@ class _Ctx:
                 "usd_share": s * (S1 - S0), "hit15": hit15, "strike_model": K, "opt_model": 100 * (po - pi)}
 
     # ---- the three arms -------------------------------------------------------------------------
-    def scalp(self):
+    def scalp_signals(self):
+        """(3m bar index, side) of every chart-rule signal. Shared with paperbot, so live = research."""
         n = np.arange(len(self.b))
         si = n[self.flip & (self.m3 >= 9 * 60 + 42) & (self.m3 <= 15 * 60 + 22)]
         out = []
@@ -152,9 +153,15 @@ class _Ctx:
             s = int(self.raw_trend[f])
             turn = self.turn_up if s > 0 else self.turn_dn
             if turn[f] or (f >= 1 and turn[f - 1]):               # turn on the flip bar or 1 before
-                tr = self.trade("scalp", f, s, "C")
-                if tr:
-                    out.append(tr)
+                out.append((int(f), s))
+        return out
+
+    def scalp(self):
+        out = []
+        for f, s in self.scalp_signals():
+            tr = self.trade("scalp", f, s, "C")
+            if tr:
+                out.append(tr)
         return out
 
     def _first_bars(self):

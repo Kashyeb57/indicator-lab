@@ -44,6 +44,7 @@ lab/scalp.py             option scalp simulator on 1-min bars (calls/puts, ATR s
 lab/odte.py              intraday signal generators (SATS, ORB, VWAP pullback, breakouts, random)
 lab/indicators/          sats (faithful port, matches TradingView), sats_pro, adaptive_macd, sma_cross
 live/                    live chart app: FastAPI server + TradingView lightweight-charts page
+paperbot/                PAPER bot: the chart rule (lab/forward.py scalp) live, one cycle per minute on the Azure VM
 start_live.bat           start live app -> http://localhost:8600/?sym=MU&tf=3m&ind=sats
 app.py                   Streamlit backtest dashboard
 research/                every study (scripts + results); see PROGRESS.md for what each found
@@ -81,6 +82,9 @@ How to borrow from it without breaking what works:
   strategy verdicts come only from this repo's walk-forward test.
 - Anything that touches a broker: paper account only, explicit user confirmation per order,
   keys in `.env` (never committed). No live-money trading.
+  Exception (Joyeb, 2026-12-13): `paperbot/` places PAPER orders on its own, in the separate $100k paper
+  account only, within its fixed limits, and only for the sleeves he switches on at joyebkashyeb.com.np/terminal.
+  Development tests never call the real order endpoints (tests/test_paperbot.py uses fakes; use `--dry-run`).
 - Full test suite must pass before and after every feature.
 
 ## Adding an indicator

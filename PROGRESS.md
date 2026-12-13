@@ -874,3 +874,20 @@ MU HOLDOUT (1004 of 1012): ALL long -52.50, short -22.34. HIGH short -7.65 (-0.7
 Worst single short straddle: SPY -1564.60 (DEV), MU -1814.23 (2026).
 Reading: option prices already contain what dealer gamma knows. After costs neither buying nor selling 30-min ATM straddles makes money in any gamma bucket.
 Gamma stays a move-SIZE forecast (shown on the site's main chart as information), not a trade.
+
+## 2026-12-13 Paper bot (paperbot/): the chart rule trading live in a PAPER account
+Joyeb asked for automated paper trading of SPY and MU (stock first, then $10k SPY options and $10k MU options), visible on the site.
+He chose: the separate untouched $100k Alpaca paper account (this repo's .env keys), and the chart signals.
+- Rule = lab/forward.py scalp arm, unchanged. Refactor: _Ctx.scalp_signals() returns the signal bars; scalp() and the bot both use it
+  (forward_parity: ALL MATCH; tests/test_forward.py pass).
+- Live data: Alpaca IEX 1-min bars, last 10 days. Check: a 10-day window gives the same signals as long history
+  (SIP, Oct 1 - Nov 3 2026: SPY 118/118, MU 128/128). IEX vs SIP differ: Dec 7-11 2026 SPY 14 of 20 signals the same, MU 20 of 27.
+  The free plan has no live SIP, so the bot trades what the site chart (also IEX) shows.
+- Sleeves (each OFF until Joyeb switches it on at /terminal): stock SPY+MU $10k a trade long/short, Alpaca OTO stop leg at 1 ATR,
+  exit after 30 min or 15:56 NY; spy_opt / mu_opt: ATM call (long) or put (short), SPY same-day, MU nearest expiry, at most $2,500
+  premium a trade, stop when the underlying crosses 1 ATR (checked each minute), out after 30 min or by 15:00 NY; entries only on
+  signals ending by 14:30 NY; a sleeve stops for the day after -$2,500 realized and for good after -$10,000.
+- One open trade per sleeve and symbol (research counts overlapping signals; the bot skips a signal while in a trade).
+- Runs on the Azure VM (cron, every minute in market hours). Reports to joyebkashyeb.com.np/_m/bot; the Terminal "Paper bot" tile
+  shows account, sleeves, open and closed trades, gamma at entry, and the activity log.
+- Exception to the per-order confirmation rule recorded in AGENTS.md (Joyeb's yes, 2026-12-13). Tests use fakes; no real orders in dev.

@@ -28,3 +28,5 @@ research/reg_*.py
 CLAUDE.md
 INDICATOR_LAB_HANDOFF.md
 .agents/
+# paper bot runtime state (fills, events)
+paperbot_state/
