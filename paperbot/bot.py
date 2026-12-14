@@ -2,20 +2,21 @@
 
 The rule is lab/forward.py's scalp arm, unchanged (_Ctx.scalp_signals): a SATS flip on 3m bars kept by a
 SuperSmoother 12/26 turn on the flip bar or 1 before, flip bars 09:42-15:22 New York. Entry at market right
-after the signal bar closes; exit at a 1 ATR stop, when the SATS trend flips against the trade (the chart's grey
+after the signal bar closes; exit when a 3m candle CLOSES past the 1 ATR stop (a wick through it does not count,
+Joyeb 2026-12-13), when the SATS trend flips against the trade (the chart's grey
 FLAT circle or an opposite triangle), after 30 minutes, or at the day's cutoff.
 Hours (Joyeb, 2026-12-13), by the signal bar's close: stock 8:30-2:55 CT, options 8:35-2:20 CT; the end of each
 window is also that sleeve's cutoff (all its trades closed by then). Research used 8:42-2:25 CT signal bars.
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
 
 Sleeves, each switched on/off by the owner on the website (all OFF until he switches them on):
-  stock    SPY and MU shares, $10,000 per trade, long or short; the stop is an Alpaca stop order (OTO leg)
+  stock    SPY and MU shares, $10,000 per trade, long or short (no stop order at the broker: the bot checks closes)
   spy_opt  SPY same-day calls (long signal) / puts (short signal)
   mu_opt   MU calls / puts at the nearest expiry
   Options: 2 contracts a trade at the strike nearest the price (at the money), so a trade stays well under the
   sleeve's $10,000; no loss limits (Joyeb, 2026-12-13). On expiry day Alpaca takes no OPENING orders after 15:15
   New York (15:30 for SPY) and auto-liquidates from 15:30 / 15:45; closing orders are still accepted. Their stop is
-  the underlying crossing 1 ATR, checked every minute on completed 1-min bars.
+  on the underlying's 3m close, like stock.
 
 Safety: the only trading URL is Alpaca's PAPER endpoint (no live-money path). Client order ids are unique per
 signal, so a repeated run cannot enter twice. A position the bot did not record halts its sleeve. Switching a
@@ -176,11 +177,11 @@ def last_signal(sym, d1, now_ny):
     return None
 
 
-def sats_trend(sym, d1, now_ny):
-    """SATS trend of each completed 3m bar by bar start: +1 up / -1 down (the chart line's green / red)."""
+def bars3(sym, d1, now_ny):
+    """Completed 3m bars by bar start, with the SATS trend: +1 up / -1 down (the chart line's green / red)."""
     cut = now_ny.floor("3min")
     ctx = _Ctx(sym, d1[d1.index < cut], cut.normalize())
-    return pd.Series(ctx.raw_trend, index=ctx.b.index)
+    return ctx.b.assign(trend=ctx.raw_trend)
 
 
 def net_gamma(rows, S, mins, iv):
@@ -334,35 +335,30 @@ def cycle(api, site, state, now, bars=None):
                 log(f"{s}: a position the bot did not open is in the account; no new {s} trades until it is closed")
 
         # --- exits
-        trend = {}
+        b3 = {}
         for key, t in list(trades.items()):
             sleeve, sym = key.split(":")
             asset = t["asset"]
             if asset not in positions:
                 waiting = any(o["symbol"] == asset for o in open_orders if o.get("client_order_id") == t["cid"])
                 if not waiting and now - datetime.fromisoformat(t["entry_time"]) > timedelta(seconds=90):
-                    log(f"{key}: position closed by the broker (stop order or never filled)")
+                    log(f"{key}: position gone (never filled, or closed outside the bot)")
                     del trades[key]
                 continue
             reason = None
             if pd.Timestamp(now) >= pd.Timestamp(t["due"]):
                 reason = "time" if now_ny < now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT if sleeve != "stock" else STOCK_CUT) else "day cutoff"
-            elif sleeve != "stock":
-                d1 = bars.get(sym)
-                after = d1[(d1.index >= pd.Timestamp(t["entry_time"]).tz_convert(NY).tz_localize(None).floor("min"))
-                           & (d1.index < now_ny.floor("min"))]
-                hit = (after["low"] <= t["stop"]).any() if t["side"] > 0 else (after["high"] >= t["stop"]).any()
-                if len(after) and hit:
-                    reason = "stop (underlying crossed 1 ATR)"
-            if not reason:
-                tr = trend[sym] = trend[sym] if sym in trend else sats_trend(sym, bars[sym], now_ny)
-                since = tr[tr.index >= pd.Timestamp(t["signal_end"]).tz_convert(NY).tz_localize(None)]
-                if (since != t["side"]).any():
+            else:                                              # 3m candles closed after the signal bar
+                b = b3[sym] = b3[sym] if sym in b3 else bars3(sym, bars[sym], now_ny)
+                since = b[b.index >= pd.Timestamp(t["signal_end"]).tz_convert(NY).tz_localize(None)]
+                if ((since["close"] - t["stop"]) * t["side"] <= 0).any():
+                    reason = "stop (3m candle closed past 1 ATR)"
+                elif (since["trend"] != t["side"]).any():
                     reason = "SATS flipped against it (grey FLAT / opposite triangle)"
             if reason:
                 try:
                     for o in [o for o in open_orders if o["symbol"] == asset]:
-                        api.delete(f"/orders/{o['id']}")               # the OTO stop leg holds the shares
+                        api.delete(f"/orders/{o['id']}")               # an order still open would hold the shares
                     for _ in range(10):
                         if api.dry or not api.get("/orders", status="open", symbols=asset):
                             break
@@ -400,8 +396,7 @@ def cycle(api, site, state, now, bars=None):
                         qty = int(STOCK_USD // px)
                         stop = round(px - side * a, 2)
                         body = {"symbol": sym, "qty": str(qty), "side": "buy" if side > 0 else "sell", "type": "market",
-                                "time_in_force": "day", "order_class": "oto",
-                                "stop_loss": {"stop_price": f"{stop:.2f}"}, "client_order_id": cid}
+                                "time_in_force": "day", "client_order_id": cid}
                         asset, due = sym, min(end + HOLD, now_ny.normalize() + pd.Timedelta(minutes=STOCK_CUT))
                     else:
                         asset = pick_contract(api, sym, side > 0, px, now_ny.date())

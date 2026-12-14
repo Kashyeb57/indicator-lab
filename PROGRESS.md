@@ -883,13 +883,15 @@ He chose: the separate untouched $100k Alpaca paper account (this repo's .env ke
 - Live data: Alpaca IEX 1-min bars, last 10 days. Check: a 10-day window gives the same signals as long history
   (SIP, Oct 1 - Nov 3 2026: SPY 118/118, MU 128/128). IEX vs SIP differ: Dec 7-11 2026 SPY 14 of 20 signals the same, MU 20 of 27.
   The free plan has no live SIP, so the bot trades what the site chart (also IEX) shows.
-- Sleeves (each OFF until Joyeb switches it on at /terminal): stock SPY+MU $10k a trade long/short, Alpaca OTO stop leg at 1 ATR;
-  spy_opt / mu_opt: 2 ATM contracts a trade, call (long) or put (short), SPY same-day, MU nearest expiry, stop when the
-  underlying crosses 1 ATR (checked each minute), no loss limits.
-- Exits (all sleeves): 1 ATR stop, SATS trend flips against the trade (chart: grey FLAT circle or opposite triangle),
+- Sleeves (each OFF until Joyeb switches it on at /terminal): stock SPY+MU $10k a trade long/short, plain market
+  order (no broker stop); spy_opt / mu_opt: 2 ATM contracts a trade, call (long) or put (short), SPY same-day, MU nearest
+  expiry, no loss limits.
+- Exits (all sleeves): a 3m candle CLOSES past the 1 ATR stop (the underlying's; a wick through it does not count, Joyeb
+  2026-12-13, so the bot checks closes itself and keeps no stop order at Alpaca), SATS trend flips against the trade (chart: grey FLAT circle or opposite triangle),
   30 min, or the sleeve's cutoff. Hours by signal bar close: stock 8:30-2:55 CT, options 8:35-2:20 CT; the window end
   is the cutoff. (Joyeb, 2026-12-13, to match the chart and his style. The research rule was 8:42-2:25 CT signal bars,
-  1 ATR / 30 min only: the new hours and the SATS-flip exit are NOT backtested.)
+  1 ATR / 30 min only, stop on the 1-min path: the new hours, the SATS-flip exit and the close-only stop are NOT
+  backtested. With no broker stop, a VM outage leaves a stock trade without its stop until the bot runs again.)
 - One open trade per sleeve and symbol (research counts overlapping signals; the bot skips a signal while in a trade).
 - Runs on the Azure VM (cron, every minute in market hours). Reports to joyebkashyeb.com.np/_m/bot; the Terminal "Paper bot" tile
   shows account, sleeves, open and closed trades, gamma at entry, and the activity log.

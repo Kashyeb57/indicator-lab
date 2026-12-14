@@ -117,16 +117,16 @@ def test_live_signal_is_the_research_signal_and_ignores_the_future():
     assert bot.last_signal("SPY", d, end + pd.Timedelta(minutes=3, seconds=10)) != got
 
 
-def test_stock_entry_once_with_a_stop_leg(long_signal):
+def test_stock_entry_once_at_market_with_its_stop_kept_by_the_bot(long_signal):
     api, site, state = FakeApi(), FakeSite({"stock": True}), {}
     bot.cycle(api, site, state, NOW, bars=bars_at())
     assert len(api.posts) == 1
     o = api.posts[0]
     assert o["symbol"] == "SPY" and o["side"] == "buy" and o["qty"] == str(10_000 // 705)
-    assert o["order_class"] == "oto" and o["stop_loss"] == {"stop_price": "704.50"}
+    assert o["type"] == "market" and "order_class" not in o and "stop_loss" not in o     # no broker stop: a touch must not exit
     assert o["client_order_id"] == "pb-stock-SPY-" + str(int(END.tz_localize(bot.NY).timestamp()))
     t = state["trades"]["stock:SPY"]
-    assert t["due"] == "2026-12-14T11:00:00-05:00"
+    assert t["due"] == "2026-12-14T11:00:00-05:00" and t["stop"] == 704.5
     api.orders.append({"id": "leg", "symbol": "SPY", "client_order_id": "x"})
     api.positions.append({"symbol": "SPY", "qty": "14", "avg_entry_price": "705", "current_price": "705", "unrealized_pl": "0"})
     bot.cycle(api, site, state, NOW, bars=bars_at())                        # rerun: no second order
@@ -161,22 +161,28 @@ def test_time_exit_cancels_the_stop_leg_then_closes():
     assert api.deletes == ["/orders/leg", "/positions/SPY"] and state["trades"] == {}
 
 
-def test_option_entry_and_underlying_stop(long_signal):
+def three_min(rows):
+    """Completed 3m bars after the 10:27-10:30 signal bar: (start, low, close, trend)."""
+    return pd.DataFrame([{"low": lo, "close": c, "trend": tr} for _, lo, c, tr in rows],
+                        index=pd.DatetimeIndex([pd.Timestamp(f"2026-12-14 {t}") for t, *_ in rows]))
+
+
+def test_option_entry_and_stop_on_a_3m_close_only(long_signal, monkeypatch):
     api, site, state = FakeApi(), FakeSite({"spy_opt": True}), {}
     bot.cycle(api, site, state, NOW, bars=bars_at())
     o = api.posts[0]
-    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == "2"
+    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == "2" and o["type"] == "market"
     t = state["trades"]["spy_opt:SPY"]
     assert t["stop"] == 704.5 and t["due"] == "2026-12-14T11:00:00-05:00"
     api.positions.append({"symbol": t["asset"], "qty": "2", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-80"})
-    later = datetime(2026, 12, 14, 15, 32, 10, tzinfo=timezone.utc)
-    b = bars_at()
-    extra = pd.DataFrame({"open": 705.0, "high": 705.1, "low": [704.4], "close": 704.6, "volume": 1.0},
-                         index=[pd.Timestamp("2026-12-14 10:31")])
-    b["SPY"] = pd.concat([b["SPY"], extra])
-    bot.cycle(api, site, state, later, bars=b)
+    later = datetime(2026, 12, 14, 15, 36, 10, tzinfo=timezone.utc)
+    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1)]))
+    bot.cycle(api, site, state, later, bars=bars_at())
+    assert api.deletes == [] and "spy_opt:SPY" in state["trades"]          # wick to 704.0, close 704.6: no exit
+    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1), ("10:33", 704.3, 704.4, 1)]))
+    bot.cycle(api, site, state, later, bars=bars_at())
     assert api.deletes == ["/positions/SPY261214C00705000"] and "spy_opt:SPY" not in state["trades"]
-
+    assert any("3m candle closed" in e["m"] for e in state["events"])
 
 
 @pytest.mark.parametrize("end, stock, opt", [("09:33", True, False), ("09:36", True, True), ("15:18", True, True),
@@ -192,15 +198,15 @@ def test_sleeve_hours(monkeypatch, end, stock, opt):
 
 
 def test_sats_flip_against_the_trade_exits(monkeypatch):
-    tr = pd.Series([-1, 1, 1], index=pd.date_range("2026-12-14 10:24", periods=3, freq="3min"))
-    monkeypatch.setattr(bot, "sats_trend", lambda sym, d1, now_ny: tr)
+    tr = three_min([("10:24", 706, 706, -1), ("10:27", 706, 706, 1), ("10:30", 706, 706, 1)])
+    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: tr)
     api = FakeApi(positions=[{"symbol": "SPY", "qty": "14", "avg_entry_price": "705", "current_price": "706", "unrealized_pl": "14"}])
     state = {"trades": {"stock:SPY": {"asset": "SPY", "side": 1, "qty": 14, "stop": 704.5, "cid": "c",
                                       "entry_time": "2026-12-14T15:30:10+00:00", "due": "2026-12-14T11:00:00-05:00",
                                       "signal_end": "2026-12-14T10:30:00-05:00"}}}
     bot.cycle(api, FakeSite({}), state, NOW, bars=bars_at())
     assert api.deletes == [] and "stock:SPY" in state["trades"]          # the red bar is before the signal
-    tr.iloc[-1] = -1                                                       # a bar after the signal turns red
+    tr.loc[tr.index[-1], "trend"] = -1                                     # a bar after the signal turns red
     bot.cycle(api, FakeSite({}), state, NOW, bars=bars_at())
     assert api.deletes == ["/positions/SPY"] and state["trades"] == {}
     assert any("SATS flipped" in e["m"] for e in state["events"])
