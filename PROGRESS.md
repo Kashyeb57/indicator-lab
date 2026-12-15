@@ -20,6 +20,11 @@ contract choice. Results in research/bot_filters.txt. Ideas were fixed before th
   the 2024-2026 R check shows no change (as research/chop_filter.py found on 2019-2023).
 - 3 limit at mid: cannot be tested (no historical quotes). Dec 14's 13 real paper fills were within noise of the
   minute's print (SPY about $0, MU about -$22 a trade), so the spread model may overstate cost.
+- 4 (Joyeb 2026-12-15) extra exit: a 3m CLOSE on the wrong side of the 7 EMA. Options Sep-Dec: -$30,829 (spread model)
+  / -$9,030 (prints) vs base -$32,951 / -$11,154; SPY -$1,425 vs -$3,349, MU unchanged (-$29,404); win rate 29% -> 23%,
+  worst day -$4,751 -> -$3,188. 2024-2026 stock R per trade falls: SPY +0.036 -> +0.026, MU +0.041 -> +0.023 (it cuts
+  trades that would have become 30-minute winners: time exits 178 -> 88). With the 15m trend filter: options about the
+  same as the filter alone (-$4,993), stock R about 0 (+0.008 / +0.001). Verdict: smaller daily swings, no better edge.
 Verdict: none of the three is a proven fix; the stock signal is about +0.04 R before costs and options lose it.
 DATA EXPOSURE: SPY/MU 1m 2024-01 -> 2026-12 seen for this rule (evaluation only); SPY/MU option prints Sep-Dec 2026.
 

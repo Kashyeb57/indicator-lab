@@ -40,7 +40,10 @@ HOLD = pd.Timedelta(minutes=30)
 QTY = 2
 OPT_LO = pd.Timestamp("2026-09-14")
 TODAY = pd.Timestamp("2026-12-15")
-VARIANTS = ["base", "1a trend VWAP", "1b trend 15m SATS", "2a cool-down 15m", "2b whipsaw skip"]
+VARIANTS = ["base", "1a trend VWAP", "1b trend 15m SATS", "2a cool-down 15m", "2b whipsaw skip",
+            "4 EMA7 exit", "1b trend 15m SATS + EMA7 exit"]
+# 4 (Joyeb 2026-12-15, fixed before the run): one more exit, a completed 3m candle CLOSING on the wrong side of the
+#   7 EMA of 3m closes (at or below it for a call, at or above it for a put). The other exits stay.
 
 
 def load(sym, lo):
@@ -58,6 +61,8 @@ def simulate(sym, d, lo, variant):
     ctx = _Ctx(sym, d, lo)
     b, trend, A3 = ctx.b, ctx.raw_trend, ctx.A3
     C3 = b["close"].to_numpy(float)
+    E7 = b["close"].ewm(span=7, adjust=False).mean().to_numpy(float)
+    ema_exit = "EMA7" in variant
     t_full = d.index.hour * 60 + d.index.minute
     b15 = resample(d[(t_full >= 570) & (t_full < 960)], 15)          # all history, so SATS is warmed up
     t15 = pd.Series(sats._run(b15, tf_minutes=15)["trend"].to_numpy(), index=b15.index + pd.Timedelta(minutes=15))
@@ -82,7 +87,7 @@ def simulate(sym, d, lo, variant):
             v = float(vwap[vwap.index < E].iloc[-1])
             if s * (px - v) <= 0:
                 continue
-        elif variant == "1b trend 15m SATS":
+        elif variant.startswith("1b"):
             done = t15[t15.index <= E]
             if not len(done) or done.iloc[-1] != s:                # last completed 15m bar (carries overnight)
                 continue
@@ -101,6 +106,9 @@ def simulate(sym, d, lo, variant):
                 break
             if trend[q] != s:
                 ex, why = T, "flip"
+                break
+            if ema_exit and s * (C3[q] - E7[q]) <= 0:
+                ex, why = T, "ema7"
                 break
             q += 1
         if ex not in O1.index:
@@ -159,7 +167,8 @@ def main():
             for sym in ("SPY", "MU", "both"):
                 t = tr if sym == "both" else tr[tr.sym == sym]
                 rows.append({"idea": v, "fills": fill, "sym": sym, **summary(t, fill)})
-        if v == "base":
+        if v in ("base", "4 EMA7 exit"):
+            print("--", v)
             print("unpriced (no print near entry/exit):", len(ok) - sum(ok))
             mon = tr.assign(m=tr.day.dt.strftime("%Y-%m")).groupby(["m", "sym"])["market"].sum().unstack().round(0)
             print("base by month, market fills ($):\n", mon.to_string(), "\n")
