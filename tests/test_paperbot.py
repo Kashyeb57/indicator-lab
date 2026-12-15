@@ -210,3 +210,20 @@ def test_sats_flip_against_the_trade_exits(monkeypatch):
     bot.cycle(api, FakeSite({}), state, NOW, bars=bars_at())
     assert api.deletes == ["/positions/SPY"] and state["trades"] == {}
     assert any("SATS flipped" in e["m"] for e in state["events"])
+
+
+@pytest.mark.parametrize("sleeve, asset, upl, out", [("mu_opt", "MU261216C00760000", 299, False),
+                                                     ("mu_opt", "MU261216C00760000", 300, True),
+                                                     ("spy_opt", "SPY261214C00705000", 150, True),
+                                                     ("stock", "SPY", 5000, False)])
+def test_options_take_profit(monkeypatch, sleeve, asset, upl, out):
+    """Options exit once up $300 a contract (MU) / $150 (SPY); stock has no take profit."""
+    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 706, 706, 1)]))
+    sym = "MU" if asset.startswith("MU") else "SPY"
+    api = FakeApi(positions=[{"symbol": asset, "qty": "1", "avg_entry_price": "1", "current_price": "1", "unrealized_pl": str(upl)}])
+    state = {"trades": {f"{sleeve}:{sym}": {"asset": asset, "side": 1, "qty": 1, "stop": 1.0, "cid": "c",
+                                            "entry_time": "2026-12-14T15:30:10+00:00", "due": "2026-12-14T11:00:00-05:00",
+                                            "signal_end": "2026-12-14T10:30:00-05:00"}}}
+    bot.cycle(api, FakeSite({}), state, NOW, bars=bars_at())
+    assert (api.deletes == [f"/positions/{asset}"]) is out
+    assert any("take profit" in e["m"] for e in state["events"]) is out

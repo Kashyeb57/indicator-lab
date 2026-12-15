@@ -4,7 +4,8 @@ The rule is lab/forward.py's scalp arm, unchanged (_Ctx.scalp_signals): a SATS f
 SuperSmoother 12/26 turn on the flip bar or 1 before, flip bars 09:42-15:22 New York. Entry at market right
 after the signal bar closes; exit when a 3m candle CLOSES past the 1 ATR stop (a wick through it does not count,
 Joyeb 2026-12-13), when the SATS trend flips against the trade (the chart's grey
-FLAT circle or an opposite triangle), after 30 minutes, or at the day's cutoff.
+FLAT circle or an opposite triangle), after 30 minutes, or at the day's cutoff. Options also exit at a take profit:
+the position up $150 a contract on SPY, $300 on MU (Joyeb 2026-12-15), checked every run (minute).
 Hours (Joyeb, 2026-12-13), by the signal bar's close: stock 8:30-2:55 CT, options 8:35-2:20 CT; the end of each
 window is also that sleeve's cutoff (all its trades closed by then). Research used 8:42-2:25 CT signal bars.
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
@@ -52,6 +53,7 @@ SYMBOLS = ("SPY", "MU")
 SLEEVES = {"stock": SYMBOLS, "spy_opt": ("SPY",), "mu_opt": ("MU",)}
 STOCK_QTY = 1                                     # shares a trade (Joyeb, 2026-12-15; was $10,000 worth)
 OPT_QTY = 1                                       # contracts a trade, at the money (Joyeb, 2026-12-15; was 2)
+TAKE_PROFIT = {"spy_opt": 150, "mu_opt": 300}     # $ a contract (Joyeb, 2026-12-15)
 HOLD = pd.Timedelta(minutes=30)
 # Signal bar close, minutes after midnight New York: from .. cut; cut also closes the sleeve's trades for the day.
 STOCK_FROM, STOCK_CUT = 9 * 60 + 30, 15 * 60 + 55     # 8:30-2:55 CT
@@ -346,7 +348,11 @@ def cycle(api, site, state, now, bars=None):
                     del trades[key]
                 continue
             reason = None
-            if pd.Timestamp(now) >= pd.Timestamp(t["due"]):
+            tp = TAKE_PROFIT.get(sleeve, 0) * t["qty"]
+            # shortcut: Alpaca's position P/L, checked once a minute; the market sell can fill below it
+            if tp and float(positions[asset].get("unrealized_pl") or 0) >= tp:
+                reason = f"take profit (up ${tp:,.0f})"
+            elif pd.Timestamp(now) >= pd.Timestamp(t["due"]):
                 reason = "time" if now_ny < now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT if sleeve != "stock" else STOCK_CUT) else "day cutoff"
             else:                                              # 3m candles closed after the signal bar
                 b = b3[sym] = b3[sym] if sym in b3 else bars3(sym, bars[sym], now_ny)
