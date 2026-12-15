@@ -4,6 +4,26 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-14 evening CT - Claude Code (paper bot options: three ideas tested separately)
+Joyeb asked after the Dec 14 options day (13 trades, +$612; calls on a down day and the 11:00-12:30 CT chop lost).
+`research/bot_filters.py` copies paperbot's options rule (signal, 09:35-15:20 NY window, one trade per symbol,
+close-only 1 ATR stop / SATS-against / 30 min / cutoff) and checks itself: Dec 14 SPY replay = 7 of the bot's 8 trades
+(the 8th differs because the bot reads IEX bars, this uses SIP). Options from real Alpaca prints, 2 contracts, bot's
+contract choice. Results in research/bot_filters.txt. Ideas were fixed before the run.
+- Base, 2026-09-14 -> 12-14: 661 trades, -$32,951 with the lab's spread model (-$11,154 print-to-print). MU -$29,603,
+  SPY -$3,349. Every month negative for both. By exit: stop -$54k, flip -$18k, time +$39k.
+- 1a VWAP trend: SPY to about $0, MU worse per trade. Mixed.
+- 1b 15m SATS trend: -$5,163 (spread model) / +$3,636 (prints), 275 trades. Best of the three. BUT the 2024-2026
+  stock-only check (R per trade, no option prices) shows no better edge (SPY +0.040 vs +0.036, MU +0.017 vs +0.041):
+  most of the gain is from trading less.
+- 2a 15-min cool-down after a loss: no change per trade. 2b skip after 2+ flips in 30 min: -$12,493 / +$3,950;
+  the 2024-2026 R check shows no change (as research/chop_filter.py found on 2019-2023).
+- 3 limit at mid: cannot be tested (no historical quotes). Dec 14's 13 real paper fills were within noise of the
+  minute's print (SPY about $0, MU about -$22 a trade), so the spread model may overstate cost.
+Verdict: none of the three is a proven fix; the stock signal is about +0.04 R before costs and options lose it.
+DATA EXPOSURE: SPY/MU 1m 2024-01 -> 2026-12 seen for this rule (evaluation only); SPY/MU option prints Sep-Dec 2026.
+
+
 ## PRE-REGISTRATION 2026-11-09 (evening CT, before any run) — Quant Velocity alone, 3m (Claude, at Joyeb's request)
 Script: research/qv_standalone.py. Faithful port of pine/quant_velocity_quality.pine state machine (identical to the copy he sent) on 3m bars, SPY QQQ IWM MU AMD,
 entries on bars 09:42-15:22, fill next 1-min open, flat 15:55, never overnight. Not checked bar-for-bar against TradingView.
