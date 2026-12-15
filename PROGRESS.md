@@ -4,6 +4,17 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 CT - Claude Code (PSAR+EMA+MACD Trend, Micron options only)
+Joyeb: "test on micron not spy". `python research/psar_macd_trend.py mu` -> research/psar_macd_trend_mu.txt: MU
+trades from the same rule, real prints 2024-02 -> 2026-12, P&L at half spreads of 0 / 0.5 / 1 / 1.5% of the option
+price each side, and the break-even spread.
+- 3m (A, B, C) lose even at the mid (A -$12,970): no spread level makes them work.
+- 5m A own exits: +$8,090 at mid, -$921 at 0.5%, -$12,550 at the 1.5% model; breaks even at 0.45% (~$0.03 on the
+  average $6.53 option). By year at mid: 2024 -2,494, 2025 +560, 2026 +10,024 (all from 2026). Max drawdown -$29,471.
+- By days to expiry and calls/puts the sign flips between 3m and 5m: noise, not a rule to pick.
+- Read: no MU options version works. The MU STOCK move was positive every year (3m A R .126/.106/.046), so the
+  options (decay, IV, spread) eat it. Untested: MU shares in dollars; real MU bid/ask in market hours.
+
 ## 2026-12-15 CT - Claude Code (PSAR+EMA+MACD Trend scored on OPTION prices, Feb 2024 - Dec 2026)
 Joyeb: score the long period on option prices, not the stock move (the option often loses when the stock is right).
 `python research/psar_macd_trend.py long` -> research/psar_macd_trend_long.txt. Same rule and versions as the entry

@@ -1,0 +1,49 @@
+
+-- 3m A own exits: by year / days to expiry / side ($; mid, 0.5%, 1.5% model) --
+      trades      mid     0.5%  1.5% model
+year                                      
+2024     214    874.0  -1436.0     -2212.0
+2025     227  -3564.0  -6174.0     -7922.0
+2026     206 -10280.0 -16848.0    -28672.0 
+
+     trades      mid     0.5%  1.5% model
+dte                                      
+0       164 -12148.0 -14438.0    -16489.0
+1       158   6078.0   2884.0     -1532.0
+2-3     235   1044.0  -3331.0     -9001.0
+4+       90  -7944.0  -9573.0    -11785.0 
+
+      trades      mid     0.5%  1.5% model
+call     336 -14930.0 -20896.0    -28347.0
+put      311   1960.0  -3562.0    -10459.0 
+
+max drawdown at 0.5% half spread: $ -28,650 | worst day: -6,945
+
+-- 5m A own exits: by year / days to expiry / side ($; mid, 0.5%, 1.5% model) --
+      trades      mid    0.5%  1.5% model
+year                                     
+2024     158  -2494.0 -4191.0     -4720.0
+2025     163    560.0 -1307.0     -2560.0
+2026     160  10024.0  4577.0     -5270.0 
+
+     trades     mid    0.5%  1.5% model
+dte                                    
+0       128  9440.0  7458.0      5356.0
+1       124 -7010.0 -9667.0    -13401.0
+2-3     172  6672.0  3174.0     -1562.0
+4+       57 -1012.0 -1886.0     -2943.0 
+
+      trades     mid    0.5%  1.5% model
+call     259  6028.0  1122.0     -5294.0
+put      222  2062.0 -2043.0     -7256.0 
+
+max drawdown at 0.5% half spread: $ -29,471 | worst day: -5,854
+
+== MU options, real prints 2024-02-01 -> 2026-12-14, 2 contracts. Columns = total $ at each half spread (share of the option price paid on each side; lab model 1.5%) ==
+                         test  trades avg option $ half spread 0% half spread 0.5% half spread 1% half spread 1.5% breaks even at
+               3m A own exits     647         6.14        -12,970          -24,459        -31,301          -38,805          0.00%
+3m B own exits + bot stop/30m     785         6.08        -10,068          -23,910        -32,113          -41,159          0.00%
+            3m C any SAR flip     745         6.11        -16,592          -29,768        -37,560          -46,150          0.00%
+               5m A own exits     481         6.53         +8,090             -921         -6,510          -12,550          0.45%
+5m B own exits + bot stop/30m     569         6.50         +2,722           -7,780        -14,283          -21,353          0.05%
+            5m C any SAR flip     527         6.58         -4,426          -14,226        -20,330          -26,944          0.00%

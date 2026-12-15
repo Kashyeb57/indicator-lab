@@ -193,5 +193,70 @@ def main_long(lo="2024-02-01"):
     print(pd.DataFrame(rows).to_string(index=False))
 
 
+def mu_prices(client, tr, cache):
+    """Entry/exit option prints and days to expiry for each trade (same contract choice as price())."""
+    rows = []
+    for r in tr.to_dict("records"):
+        day, call = r["day"], r["side"] > 0
+        key = ("MU", day, call)
+        if key not in cache:
+            cache[key] = OR._contracts_for_day(client, "MU", day, call, float(r["entry"]), pd.Timestamp("2026-12-15"))
+        cs = [c for c in cache[key] if pd.Timestamp(c[0]) >= day]
+        if not cs:
+            continue
+        exp = min(c[0] for c in cs)
+        occ = min((c for c in cs if c[0] == exp), key=lambda c: (abs(c[1] - r["entry"]), c[1]))[2]
+        bars = OR._day_bars(client, occ, day, pd.Timestamp("2026-12-15"))
+        p_in, _ = OR.price_at(bars, r["entry_time"], "o")
+        p_out, _ = OR.price_at(bars, r["exit_time"], "o")
+        if p_in is not None and p_out is not None:
+            rows.append({**r, "p_in": p_in, "p_out": p_out, "dte": (pd.Timestamp(exp) - day).days})
+    return pd.DataFrame(rows)
+
+
+def pnl(t, k):
+    """2 contracts; k = half spread as a share of the option price each side (lab model: 1.5%, floor $0.02 + fee)."""
+    if k == 0:
+        return 200 * (t.p_out - t.p_in)
+    hs = lambda p: np.maximum(0.02, k * p) + 0.0065
+    return 200 * (np.maximum(t.p_out - hs(t.p_out), 0) - (t.p_in + hs(t.p_in)))
+
+
+def main_mu(lo="2024-02-01"):
+    """Joyeb 2026-12-15: Micron only. MU's result turns on the bid/ask cost, so show it across spread sizes."""
+    client = OR.Client()
+    d = load("MU", "2023-11-01")
+    cache, rows, ks = {}, [], (0, 0.005, 0.01, 0.015)
+    pd.set_option("display.width", 220)
+    for tf in (3, 5):
+        for v in VARIANTS:
+            name = f"{tf}m {v}"
+            t = mu_prices(client, simulate("MU", d, lo, v, tf), cache)
+            t["year"] = t.day.dt.year
+            grid = np.arange(0, 0.0301, 0.0005)
+            tot = [pnl(t, k).sum() for k in grid]
+            be = next((f"{100 * k:.2f}%" for k, x in zip(grid, tot) if x < 0), ">3%")
+            row = {"test": name, "trades": len(t), "avg option $": f"{t.p_in.mean():.2f}"}
+            for k in ks:
+                row[f"half spread {100 * k:g}%"] = f"{pnl(t, k).sum():+,.0f}"
+            row["breaks even at"] = be
+            rows.append(row)
+            if v.startswith("A"):
+                t = t.assign(model=pnl(t, 0.015), mid=pnl(t, 0), half=pnl(t, 0.005))
+                print(f"\n-- {name}: by year / days to expiry / side ($; mid, 0.5%, 1.5% model) --")
+                for col, lab in (("year", "year"), (pd.cut(t.dte, [-1, 0, 1, 3, 99], labels=["0", "1", "2-3", "4+"]), "DTE"),
+                                 (np.where(t.side > 0, "call", "put"), "side")):
+                    g = t.groupby(col, observed=True)[["mid", "half", "model"]].agg(["sum"]).round(0)
+                    g.columns = ["mid", "0.5%", "1.5% model"]
+                    g.insert(0, "trades", t.groupby(col, observed=True).size())
+                    print(g.to_string(), "\n")
+                eq = t.sort_values("exit_time")["half"].cumsum()
+                print("max drawdown at 0.5% half spread: $", f"{(eq - eq.cummax()).min():,.0f}",
+                      "| worst day:", f"{t.groupby('day')['half'].sum().min():,.0f}")
+    print(f"\n== MU options, real prints {lo} -> 2026-12-14, 2 contracts. Columns = total $ at each half spread "
+          "(share of the option price paid on each side; lab model 1.5%) ==")
+    print(pd.DataFrame(rows).to_string(index=False))
+
+
 if __name__ == "__main__":
-    main_long() if sys.argv[1:] == ["long"] else main()
+    {"long": main_long, "mu": main_mu}.get((sys.argv[1:] or [""])[0], main)()
