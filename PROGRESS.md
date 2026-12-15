@@ -4,6 +4,14 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 afternoon CT - Claude Code (SATS-SS trades page: one options-only chart, last year)
+Joyeb: drop the stock chart; one chart of only the option prices we held, calls and puts together, each marked CALL or
+PUT, all expiries, last year. research/sats_options_page.py now writes one trades.json (each trade's contract 1m bars
+from buy to exit); the page strings them trade after trade with BUY (green CALL / purple PUT, strike, expiry, paid) and
+EXIT ($ after est. spread) marks, a day jump list with expiries, and hover details.
+- 2025-12-15 -> 2026-12-15 midday, market fills (est. spread): MU 1,223 trades -$108,168 (-$4,678 at mid; calls
+  -$53,786, puts -$54,382); SPY 1,285 trades -$9,979 (-$984 at mid).
+
 ## 2026-12-15 midday CT - Claude Code (local chart of every SATS-SS option trade, with expiry)
 Joyeb asked to see every trade of the main SATS-SS rule on charts, with each day's expiry. `python
 research/sats_options_page.py [start]` writes data/sats_page/ (git-ignored) from research/sats_options_page.html:

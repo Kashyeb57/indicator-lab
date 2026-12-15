@@ -1,69 +1,54 @@
-<!doctype html><html><head><meta charset="utf-8"><title>SATS-SS option trades - paper bot rule</title>
+<!doctype html><html><head><meta charset="utf-8"><title>SATS-SS option trades - last year</title>
 <script src="lwc.js"></script>
 <style>
-body{margin:0;background:#131722;color:#d1d4dc;font:13px system-ui,Segoe UI,Arial}
+html,body{height:100%}body{margin:0;background:#131722;color:#d1d4dc;font:13px system-ui,Segoe UI,Arial;display:flex;flex-direction:column}
 #top{display:flex;gap:10px;align-items:center;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #2a2e39}
 select,button{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:4px;padding:5px 8px;font:inherit}
-.lbl{padding:6px 12px;color:#9598a1}#c1{height:46vh}#c2{height:30vh}
-table{border-collapse:collapse;margin:6px 12px 20px;width:calc(100% - 24px)}td,th{padding:4px 8px;border-bottom:1px solid #2a2e39;text-align:left}
-tr.row{cursor:pointer}tr.row:hover,tr.on{background:#1e222d}.pos{color:#089981}.neg{color:#f23645}
+.lbl{padding:6px 12px;color:#9598a1}#info{padding:6px 12px;min-height:18px}#c{flex:1;min-height:300px}
+.pos{color:#089981}.neg{color:#f23645}.call{color:#00E676}.put{color:#E040FB}
 </style></head><body>
-<div id="top"><b>SATS-SS option trades (paper bot rule)</b>
+<div id="top"><b>SATS-SS option trades, last year</b>
 <select id="sym"><option>MU</option><option>SPY</option></select>
 <select id="day"></select><button id="prev">Prev day</button><button id="next">Next day</button><span id="tot"></span></div>
-<div class="lbl" id="dayinfo"></div>
-<div class="lbl">3-min candles, Chicago time. SATS line: green = up trend, red = down. White BUY/SELL = signals the bot kept,
-grey dots = SATS flips it skipped. Green BUY CALL / red BUY PUT = option bought (strike, expiry, price); yellow = sold.
-Click a trade row to see its contract below.</div>
-<div id="c1"></div><div class="lbl" id="ol"></div><div id="c2"></div><table id="tbl"></table>
+<div class="lbl">Only the option prices we held: each trade's contract, 1-minute candles from BUY to EXIT, one trade after another (calls and puts
+together). <span class="call">Green BUY = CALL</span>, <span class="put">purple BUY = PUT</span>, with strike, expiry and price paid; yellow EXIT = price sold and $ after est. spread.
+Chicago time. Scroll or drag to move, wheel to zoom. Hover a candle for the trade.</div>
+<div id="info"></div><div id="c"></div>
 <script>
-const base={autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},grid:{vertLines:{color:'#1e222d'},horzLines:{color:'#1e222d'}},
-  timeScale:{timeVisible:true,secondsVisible:false},rightPriceScale:{borderColor:'#2a2e39'}};
-const candle={upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'};
-const ch1=LightweightCharts.createChart(document.getElementById('c1'),base), ch2=LightweightCharts.createChart(document.getElementById('c2'),base);
-const s1=ch1.addCandlestickSeries(candle), s2=ch2.addCandlestickSeries(candle);
-const line=ch1.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false});
-const $=id=>document.getElementById(id), money=v=>(v>=0?'+$':'-$')+Math.abs(v).toLocaleString();
-const md=s=>s.slice(5).replace('-','/');
-let T=[], page=null, dayTrades=[];
-const snap=(bars,t)=>bars.reduce((best,b)=>Math.abs(b.time-t)<Math.abs(best-t)?b.time:best,bars[0].time);
-function fillDays(){
-  const sym=$('sym').value, rows=T.filter(t=>t.sym===sym), by={};
-  rows.forEach(t=>{(by[t.day]=by[t.day]||[]).push(t);});
-  const net=rows.reduce((s,t)=>s+t.net,0), mid=rows.reduce((s,t)=>s+t.mid,0);
-  $('tot').innerHTML=`${sym}: ${rows.length} trades on ${Object.keys(by).length} days: <b class="${net>=0?'pos':'neg'}">${money(net)}</b> after est. spread, ${money(mid)} at mid`;
-  $('day').innerHTML=Object.keys(by).sort().map(d=>{const n=by[d].reduce((s,t)=>s+t.net,0), ex=[...new Set(by[d].map(t=>md(t.exp)))].join(', ');
-    return `<option value="${d}">${d}   ${by[d].length} trade${by[d].length>1?'s':''}   exp ${ex}   ${money(n)}</option>`;}).join('');
-  $('day').value=$('day').options[$('day').options.length-1].value;
+const ch=LightweightCharts.createChart(document.getElementById('c'),{autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},
+  grid:{vertLines:{color:'#1e222d'},horzLines:{color:'#1e222d'}},timeScale:{timeVisible:true,secondsVisible:false,barSpacing:8},rightPriceScale:{borderColor:'#2a2e39'}});
+const s=ch.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
+const $=id=>document.getElementById(id), money=v=>(v>=0?'+$':'-$')+Math.abs(v).toLocaleString(), md=d=>d.slice(5).replace('-','/');
+let T=[], rows=[], at=new Map(), days={};
+function build(){
+  const sym=$('sym').value; rows=T.filter(t=>t.sym===sym); at=new Map(); days={};
+  const data=[], mk=[]; let last=0;
+  rows.forEach((t,k)=>{
+    if(k){last+=1;data.push({time:last});}                       // small gap between trades
+    t.bars.forEach((b,j)=>{const tm=Math.max(b[0],last+1);last=tm;  // same-minute exit/re-entry: keep times increasing
+      data.push({time:tm,open:b[1],high:b[2],low:b[3],close:b[4]});at.set(tm,k);if(!j)t.t0=tm;t.t1=tm;});
+    const call=t.kind==='CALL';
+    mk.push({time:t.t0,position:'belowBar',shape:'arrowUp',color:call?'#00E676':'#E040FB',size:1.4,text:`BUY ${t.kind} ${t.strike} exp ${md(t.exp)} $${t.p_in.toFixed(2)}`});
+    mk.push({time:t.t1,position:'aboveBar',shape:'arrowDown',color:'#FFEB3B',size:1.4,text:`EXIT $${t.p_out.toFixed(2)} ${money(t.net)}`});
+    (days[t.day]=days[t.day]||[]).push(t);
+  });
+  s.setData(data); s.setMarkers(mk);
+  const sum=(a,f)=>a.reduce((x,t)=>x+t[f],0), c=rows.filter(t=>t.kind==='CALL'), p=rows.filter(t=>t.kind==='PUT');
+  $('tot').innerHTML=`${rows.length} trades since ${rows.length?rows[0].day:'-'}: <b class="${sum(rows,'net')>=0?'pos':'neg'}">${money(sum(rows,'net'))}</b> after est. spread, ${money(sum(rows,'mid'))} at mid
+    &nbsp;| <span class="call">${c.length} calls ${money(sum(c,'net'))}</span> &nbsp;<span class="put">${p.length} puts ${money(sum(p,'net'))}</span>`;
+  $('day').innerHTML=Object.keys(days).map(d=>{const g=days[d];
+    return `<option value="${d}">${d}   ${g.length} trade${g.length>1?'s':''}   exp ${[...new Set(g.map(t=>md(t.exp)))].join(', ')}   ${money(sum(g,'net'))}</option>`;}).join('');
+  $('day').selectedIndex=$('day').options.length-1; go();
 }
-async function show(){
-  const sym=$('sym').value, day=$('day').value;
-  dayTrades=T.filter(t=>t.sym===sym&&t.day===day);
-  page=await (await fetch(`${sym}_${day.replaceAll('-','')}.json`)).json();
-  s1.setData(page.candles); line.setData(page.line);
-  const mk=page.marks.map(m=>({time:m.time,position:m.position,shape:m.shape,text:m.text,color:m.kept?'#FFFFFF':'#787B86',size:m.kept?0.8:0.4}));
-  dayTrades.forEach(t=>{const call=t.kind==='CALL';
-    mk.push({time:t.sig,position:call?'belowBar':'aboveBar',shape:call?'arrowUp':'arrowDown',color:call?'#00E676':'#FF5252',size:1.6,text:`BUY ${t.kind} ${t.strike} exp ${md(t.exp)} $${t.p_in.toFixed(2)}`});
-    mk.push({time:t.sig_out,position:call?'aboveBar':'belowBar',shape:'circle',color:'#FFEB3B',size:1.2,text:`SELL $${t.p_out.toFixed(2)} ${money(t.net)}`});});
-  mk.sort((a,b)=>a.time-b.time); s1.setMarkers(mk); ch1.timeScale().fitContent();
-  const net=dayTrades.reduce((s,t)=>s+t.net,0), ex=[...new Set(dayTrades.map(t=>`${t.exp} (${t.dte} day${t.dte===1?'':'s'} to expiry)`))].join(', ');
-  $('dayinfo').innerHTML=`${sym} ${day}: ${dayTrades.length} trades, <b class="${net>=0?'pos':'neg'}">${money(net)}</b> after est. spread. Expiry: ${ex}`;
-  $('tbl').innerHTML='<tr><th>Bought</th><th>Strike</th><th>Expiry</th><th>Buy (CT)</th><th>Sell (CT)</th><th>Stock in / out</th><th>Paid</th><th>Sold</th><th>Why sold</th><th>Net, est. spread</th><th>Net at mid</th></tr>'+
-    dayTrades.map((t,i)=>`<tr class="row" data-i="${i}"><td>${t.kind}</td><td>${t.strike}</td><td>${t.exp}</td><td>${t.t_in}</td><td>${t.t_out}</td><td>${t.s_in.toFixed(2)} / ${t.s_out.toFixed(2)}</td><td>$${t.p_in.toFixed(2)}</td><td>$${t.p_out.toFixed(2)}</td><td>${t.why}</td><td class="${t.net>=0?'pos':'neg'}">${money(t.net)}</td><td class="${t.mid>=0?'pos':'neg'}">${money(t.mid)}</td></tr>`).join('');
-  document.querySelectorAll('tr.row').forEach(r=>r.onclick=()=>showOpt(+r.dataset.i));
-  showOpt(0);
-}
-function showOpt(i){
-  const t=dayTrades[i], bars=page.opts[t.occ];
-  document.querySelectorAll('tr.row').forEach(r=>r.classList.toggle('on',+r.dataset.i===i));
-  $('ol').textContent=`${t.occ}: ${t.kind} strike ${t.strike}, expires ${t.exp}. 1-minute prices of the contract; 2 contracts, x100 shares each.`;
-  s2.setData(bars);
-  s2.setMarkers([{time:snap(bars,t.tin),position:'belowBar',shape:'arrowUp',color:'#2962FF',size:1.6,text:`BUY $${t.p_in.toFixed(2)}`},
-                 {time:snap(bars,t.tout),position:'aboveBar',shape:'arrowDown',color:'#FFEB3B',size:1.6,text:`SELL $${t.p_out.toFixed(2)} ${money(t.net)}`}].sort((a,b)=>a.time-b.time));
-  ch2.timeScale().fitContent();
-}
-$('sym').onchange=()=>{fillDays();show();}; $('day').onchange=show;
-$('prev').onclick=()=>{const s=$('day');if(s.selectedIndex>0){s.selectedIndex--;show();}};
-$('next').onclick=()=>{const s=$('day');if(s.selectedIndex<s.options.length-1){s.selectedIndex++;show();}};
-fetch('trades.json').then(r=>r.json()).then(d=>{T=d;fillDays();show();});
+function go(){const g=days[$('day').value]; if(!g) return;
+  ch.timeScale().setVisibleRange({from:g[0].t0,to:g[g.length-1].t1}); info(g[0]);}
+function info(t){
+  $('info').innerHTML=`<b class="${t.kind==='CALL'?'call':'put'}">${t.kind}</b> ${t.occ} &nbsp; strike ${t.strike}, expires ${t.exp} (${t.dte} day${t.dte===1?'':'s'})
+    &nbsp;| ${t.day} bought ${t.t_in} at $${t.p_in.toFixed(2)}, exit ${t.t_out} at $${t.p_out.toFixed(2)} (${t.why})
+    &nbsp;| stock ${t.s_in.toFixed(2)} to ${t.s_out.toFixed(2)} &nbsp;| <b class="${t.net>=0?'pos':'neg'}">${money(t.net)}</b> after est. spread, ${money(t.mid)} at mid`;}
+ch.subscribeCrosshairMove(p=>{if(p.time&&at.has(p.time)) info(rows[at.get(p.time)]);});
+$('sym').onchange=build; $('day').onchange=go;
+$('prev').onclick=()=>{const d=$('day');if(d.selectedIndex>0){d.selectedIndex--;go();}};
+$('next').onclick=()=>{const d=$('day');if(d.selectedIndex<d.options.length-1){d.selectedIndex++;go();}};
+fetch('trades.json').then(r=>r.json()).then(d=>{T=d;build();});
 </script></body></html>
