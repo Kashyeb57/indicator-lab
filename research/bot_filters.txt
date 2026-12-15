@@ -1,0 +1,69 @@
+== Option P&L with real prints, 2026-09-14 -> 2026-12-14, 2 contracts a trade ==
+unpriced (no print near entry/exit): 10
+base by month, market fills ($):
+ sym           MU     SPY
+m                       
+2026-09 -11553.0 -1250.0
+2026-10  -8804.0  -314.0
+2026-11  -3430.0 -1728.0
+2026-12  -5816.0   -56.0 
+
+base by exit reason ($, market):
+         count      sum   mean
+why                          
+cutoff     46   -282.0   -6.0
+flip      238 -17802.0  -75.0
+stop      199 -54319.0 -273.0
+time      178  39452.0  222.0 
+
+base calls vs puts ($, market):
+       count      sum
+call    326 -17687.0
+put     335 -15265.0 
+
+             idea  fills  trades win% total $ avg $   PF green days worst day
+             base market     661  29% -32,951   -50 0.63      17/65    -4,751
+             base    mid     661  33% -11,154   -17 0.85      23/65    -3,686
+    1a trend VWAP market     331  30% -19,795   -60 0.60      21/64    -3,335
+    1a trend VWAP    mid     331  35%  -8,568   -26 0.79      25/64    -1,924
+1b trend 15m SATS market     275  31%  -5,163   -19 0.84      22/65    -1,844
+1b trend 15m SATS    mid     275  35%  +3,636   +13 1.13      27/65    -1,468
+ 2a cool-down 15m market     516  29% -24,722   -48 0.66      19/65    -3,250
+ 2a cool-down 15m    mid     516  34%  -7,466   -14 0.88      26/65    -3,028
+  2b whipsaw skip market     502  32% -12,493   -25 0.79      22/65    -3,313
+  2b whipsaw skip    mid     502  36%  +3,950    +8 1.08      24/65    -3,088
+
+             idea  fills sym  trades win% total $ avg $   PF green days worst day
+             base market SPY     341  31%  -3,349   -10 0.81      25/65    -1,249
+             base market  MU     320  27% -29,603   -93 0.59      18/64    -4,649
+             base    mid SPY     341  32%  -1,098    -3 0.93      26/65    -1,196
+             base    mid  MU     320  35% -10,056   -31 0.83      23/64    -3,610
+    1a trend VWAP market SPY     173  34%     -50    -0 0.99      26/63      -575
+    1a trend VWAP market  MU     158  26% -19,746  -125 0.51      11/60    -3,252
+    1a trend VWAP    mid SPY     173  35%  +1,092    +6 1.14      26/63      -542
+    1a trend VWAP    mid  MU     158  35%  -9,660   -61 0.71      15/60    -1,988
+1b trend 15m SATS market SPY     145  32%     +13    +0 1.00      24/63      -470
+1b trend 15m SATS market  MU     130  29%  -5,176   -40 0.80      16/59    -1,901
+1b trend 15m SATS    mid SPY     145  33%    +970    +7 1.16      25/63      -444
+1b trend 15m SATS    mid  MU     130  38%  +2,666   +21 1.13      22/59    -1,532
+ 2a cool-down 15m market SPY     264  31%  -2,772   -11 0.80      24/65    -1,030
+ 2a cool-down 15m market  MU     252  27% -21,950   -87 0.62      18/64    -2,877
+ 2a cool-down 15m    mid SPY     264  32%  -1,030    -4 0.92      28/65      -984
+ 2a cool-down 15m    mid  MU     252  36%  -6,436   -26 0.86      22/64    -2,220
+  2b whipsaw skip market SPY     264  34%    +590    +2 1.05      27/65    -1,010
+  2b whipsaw skip market  MU     238  29% -13,082   -55 0.73      21/64    -2,302
+  2b whipsaw skip    mid SPY     264  36%  +2,332    +9 1.22      29/65      -964
+  2b whipsaw skip    mid  MU     238  37%  +1,618    +7 1.04      24/64    -2,124
+
+== Bigger sample, stock move only (R = move / ATR, no option prices), 2024-01-02 -> 2026-12-14 ==
+             idea sym  trades win%  avg R     avg R 2024/25/26
+             base SPY    3653  41% +0.036 +0.010 +0.093 +0.005
+             base  MU    3636  42% +0.041 +0.040 +0.097 -0.019
+    1a trend VWAP SPY    1866  42% +0.067 -0.012 +0.122 +0.091
+    1a trend VWAP  MU    1856  42% +0.049 +0.100 +0.080 -0.037
+1b trend 15m SATS SPY    1483  42% +0.040 +0.005 +0.067 +0.045
+1b trend 15m SATS  MU    1528  41% +0.017 +0.020 +0.026 +0.005
+ 2a cool-down 15m SPY    2936  40% +0.030 -0.017 +0.097 +0.008
+ 2a cool-down 15m  MU    2924  42% +0.034 +0.005 +0.097 -0.001
+  2b whipsaw skip SPY    2607  41% +0.043 -0.016 +0.094 +0.050
+  2b whipsaw skip  MU    2684  41% +0.039 +0.048 +0.093 -0.025
