@@ -4,6 +4,18 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 CT - Claude Code (PSAR+EMA+MACD Trend scored on OPTION prices, Feb 2024 - Dec 2026)
+Joyeb: score the long period on option prices, not the stock move (the option often loses when the stock is right).
+`python research/psar_macd_trend.py long` -> research/psar_macd_trend_long.txt. Same rule and versions as the entry
+below, real Alpaca prints from 2024-02-01 (their first month), 2 contracts, market = modelled half spread each side.
+- 5m A own exits SPY: 607 trades, +$15,182 market (+$19,188 mid), PF 1.27, every year positive (+2,340 / +5,140 / +7,702).
+- 3m A own exits SPY: +$7,156 (+1,199 / +7,513 / -1,556). B and C on SPY: about flat or losing.
+- MU loses at market fills in every version and almost every year (3m A -$38,805; 5m A -$12,550 but +$8,090 at mid,
+  so MU depends on the spread model, which is unchecked against real quotes).
+- Stock moved the right way but the option still lost: 18-38% of trades (about 1 in 4), Joyeb's point measured.
+- Caveats: 6 versions x 2 symbols, the best one picked; 3-5% of trades unpriced (no print within 3 min) and dropped;
+  spread is a model (Alpaca has no historical bid/ask). Candidate for a forward paper test: SPY only, 5m, own exits.
+
 ## 2026-12-15 early CT - Claude Code (Joyeb's PSAR+EMA+MACD Trend indicator as an options rule)
 Joyeb sent screenshots of his TradingView "PSAR+EMA+MACD Trend" settings and asked to test it.
 `research/psar_macd_trend.py` uses the site port (tvStudies.mjs psarTrend + 1m strict exit filter, his settings);

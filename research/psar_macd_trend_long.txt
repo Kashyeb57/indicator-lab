@@ -1,0 +1,58 @@
+3m A own exits trades 1631 unpriced 67 api calls so far 453
+3m B own exits + bot stop/30m trades 1867 unpriced 53 api calls so far 469
+3m C any SAR flip trades 1811 unpriced 55 api calls so far 469
+5m A own exits trades 1144 unpriced 56 api calls so far 646
+5m B own exits + bot stop/30m trades 1274 unpriced 31 api calls so far 659
+5m C any SAR flip trades 1238 unpriced 54 api calls so far 659
+
+== Options with real prints, 2024-02-01 -> 2026-12-14, 2 contracts, market = minus modelled half spread each side ==
+'stock right, option lost' = share of trades where the stock moved the right way but the option still lost
+                         test sym year  trades win% market $   mid $   PF stock right, option lost
+               3m A own exits SPY  all     917  31%   +7,156 +13,208 1.10                      29%
+               3m A own exits SPY 2024     312  27%   +1,199  +3,258 1.07                      38%
+               3m A own exits SPY 2025     302  33%   +7,513  +9,506 1.28                      27%
+               3m A own exits SPY 2026     303  32%   -1,556    +444 0.94                      22%
+               3m A own exits  MU  all     647  31%  -38,805 -12,970 0.73                      29%
+               3m A own exits  MU 2024     214  29%   -2,212    +874 0.78                      34%
+               3m A own exits  MU 2025     227  30%   -7,922  -3,564 0.61                      29%
+               3m A own exits  MU 2026     206  33%  -28,672 -10,280 0.75                      23%
+3m B own exits + bot stop/30m SPY  all    1029  34%   +2,149  +8,940 1.05                      21%
+3m B own exits + bot stop/30m SPY 2024     347  36%     +756  +3,046 1.07                      21%
+3m B own exits + bot stop/30m SPY 2025     345  37%   +4,559  +6,836 1.27                      18%
+3m B own exits + bot stop/30m SPY 2026     337  31%   -3,166    -942 0.84                      24%
+3m B own exits + bot stop/30m  MU  all     785  31%  -41,159 -10,068 0.64                      23%
+3m B own exits + bot stop/30m  MU 2024     250  30%   -3,044    +544 0.61                      30%
+3m B own exits + bot stop/30m  MU 2025     291  31%   -7,647  -2,166 0.51                      19%
+3m B own exits + bot stop/30m  MU 2026     244  33%  -30,468  -8,446 0.66                      19%
+            3m C any SAR flip SPY  all    1011  32%     -969  +5,704 0.98                      24%
+            3m C any SAR flip SPY 2024     343  31%     +712  +2,976 1.06                      28%
+            3m C any SAR flip SPY 2025     341  34%     +153  +2,404 1.01                      21%
+            3m C any SAR flip SPY 2026     327  32%   -1,834    +324 0.91                      23%
+            3m C any SAR flip  MU  all     745  30%  -46,150 -16,592 0.60                      29%
+            3m C any SAR flip  MU 2024     242  29%   -3,142    +296 0.63                      36%
+            3m C any SAR flip  MU 2025     273  30%   -9,383  -4,292 0.46                      29%
+            3m C any SAR flip  MU 2026     230  33%  -33,625 -12,596 0.62                      20%
+               5m A own exits SPY  all     607  35%  +15,182 +19,188 1.27                      28%
+               5m A own exits SPY 2024     194  36%   +2,340  +3,620 1.16                      26%
+               5m A own exits SPY 2025     213  32%   +5,140  +6,546 1.25                      31%
+               5m A own exits SPY 2026     200  36%   +7,702  +9,022 1.35                      27%
+               5m A own exits  MU  all     481  32%  -12,550  +8,090 0.91                      28%
+               5m A own exits  MU 2024     158  32%   -4,720  -2,494 0.54                      23%
+               5m A own exits  MU 2025     163  33%   -2,560    +560 0.82                      27%
+               5m A own exits  MU 2026     160  31%   -5,270 +10,024 0.95                      33%
+5m B own exits + bot stop/30m SPY  all     674  36%   -1,886  +2,562 0.95                      23%
+5m B own exits + bot stop/30m SPY 2024     217  37%     +136  +1,568 1.02                      25%
+5m B own exits + bot stop/30m SPY 2025     239  33%   -2,031    -454 0.86                      22%
+5m B own exits + bot stop/30m SPY 2026     218  37%       +9  +1,448 1.00                      22%
+5m B own exits + bot stop/30m  MU  all     569  33%  -21,353  +2,722 0.78                      24%
+5m B own exits + bot stop/30m  MU 2024     189  29%   -4,523  -1,820 0.42                      25%
+5m B own exits + bot stop/30m  MU 2025     191  30%   -5,578  -2,100 0.52                      30%
+5m B own exits + bot stop/30m  MU 2026     189  39%  -11,253  +6,642 0.86                      18%
+            5m C any SAR flip SPY  all     657  33%   -2,544  +1,792 0.94                      27%
+            5m C any SAR flip SPY 2024     208  36%   +1,007  +2,380 1.10                      25%
+            5m C any SAR flip SPY 2025     234  28%   -4,576  -3,032 0.74                      32%
+            5m C any SAR flip SPY 2026     215  34%   +1,025  +2,444 1.06                      24%
+            5m C any SAR flip  MU  all     527  30%  -26,944  -4,426 0.78                      28%
+            5m C any SAR flip  MU 2024     173  31%   -3,591  -1,078 0.56                      28%
+            5m C any SAR flip  MU 2025     176  29%   -5,595  -2,334 0.61                      30%
+            5m C any SAR flip  MU 2026     178  31%  -17,757  -1,014 0.82                      26%

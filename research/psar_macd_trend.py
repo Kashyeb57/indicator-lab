@@ -164,5 +164,34 @@ def main():
     print(pd.DataFrame(big).to_string(index=False))
 
 
+def main_long(lo="2024-02-01"):
+    """Joyeb 2026-12-15: score the long period on OPTION prices, not the stock move (theta, IV and spread decide
+    the option P&L). Real Alpaca prints from Feb 2024 (their first month). Written to psar_macd_trend_long.txt."""
+    client = OR.Client()
+    data = {s: load(s, "2023-11-01") for s in ("SPY", "MU")}
+    cache, rows = {}, []
+    for tf in (3, 5):
+        for v in VARIANTS:
+            name = f"{tf}m {v}"
+            tr = pd.concat([simulate(s, data[s], lo, v, tf) for s in ("SPY", "MU")], ignore_index=True)
+            pr = [price(client, r, cache) for r in tr.to_dict("records")]
+            ok = [p is not None for p in pr]
+            print(name, "trades", len(tr), "unpriced", len(ok) - sum(ok), "api calls so far", client.calls, flush=True)
+            tr = tr[ok].assign(market=[p[1] for p in pr if p], mid=[p[0] for p in pr if p])
+            tr["year"] = tr.day.dt.year.astype(str)
+            for sym in ("SPY", "MU"):
+                for yr, t in [("all", tr[tr.sym == sym])] + list(tr[tr.sym == sym].groupby("year")):
+                    x = t["market"]
+                    rows.append({"test": name, "sym": sym, "year": yr, "trades": len(t),
+                                 "win%": f"{100 * (x > 0).mean():.0f}%", "market $": f"{x.sum():+,.0f}",
+                                 "mid $": f"{t['mid'].sum():+,.0f}",
+                                 "PF": f"{x[x > 0].sum() / -x[x < 0].sum():.2f}" if (x < 0).any() else "inf",
+                                 "stock right, option lost": f"{100 * ((t.R > 0) & (x <= 0)).sum() / max((t.R > 0).sum(), 1):.0f}%"})
+    pd.set_option("display.width", 220)
+    print(f"\n== Options with real prints, {lo} -> 2026-12-14, 2 contracts, market = minus modelled half spread each side ==")
+    print("'stock right, option lost' = share of trades where the stock moved the right way but the option still lost")
+    print(pd.DataFrame(rows).to_string(index=False))
+
+
 if __name__ == "__main__":
-    main()
+    main_long() if sys.argv[1:] == ["long"] else main()
