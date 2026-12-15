@@ -10,11 +10,11 @@ window is also that sleeve's cutoff (all its trades closed by then). Research us
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
 
 Sleeves, each switched on/off by the owner on the website (all OFF until he switches them on):
-  stock    SPY and MU shares, $10,000 per trade, long or short (no stop order at the broker: the bot checks closes)
+  stock    SPY and MU, 1 share a trade, long or short (no stop order at the broker: the bot checks closes)
   spy_opt  SPY same-day calls (long signal) / puts (short signal)
   mu_opt   MU calls / puts at the nearest expiry
-  Options: 2 contracts a trade at the strike nearest the price (at the money), so a trade stays well under the
-  sleeve's $10,000; no loss limits (Joyeb, 2026-12-13). On expiry day Alpaca takes no OPENING orders after 15:15
+  Options: 1 contract a trade at the strike nearest the price (at the money); no loss limits (Joyeb, 2026-12-13,
+  size 1 on 2026-12-15). On expiry day Alpaca takes no OPENING orders after 15:15
   New York (15:30 for SPY) and auto-liquidates from 15:30 / 15:45; closing orders are still accepted. Their stop is
   on the underlying's 3m close, like stock.
 
@@ -50,8 +50,8 @@ DATA = "https://data.alpaca.markets"
 SITE = "https://joyebkashyeb.com.np/_m"
 SYMBOLS = ("SPY", "MU")
 SLEEVES = {"stock": SYMBOLS, "spy_opt": ("SPY",), "mu_opt": ("MU",)}
-STOCK_USD = 10_000
-OPT_QTY = 2                                       # contracts a trade, at the money (Joyeb, 2026-12-13)
+STOCK_QTY = 1                                     # shares a trade (Joyeb, 2026-12-15; was $10,000 worth)
+OPT_QTY = 1                                       # contracts a trade, at the money (Joyeb, 2026-12-15; was 2)
 HOLD = pd.Timedelta(minutes=30)
 # Signal bar close, minutes after midnight New York: from .. cut; cut also closes the sleeve's trades for the day.
 STOCK_FROM, STOCK_CUT = 9 * 60 + 30, 15 * 60 + 55     # 8:30-2:55 CT
@@ -393,7 +393,7 @@ def cycle(api, site, state, now, bars=None):
                     continue
                 try:
                     if sleeve == "stock":
-                        qty = int(STOCK_USD // px)
+                        qty = STOCK_QTY
                         stop = round(px - side * a, 2)
                         body = {"symbol": sym, "qty": str(qty), "side": "buy" if side > 0 else "sell", "type": "market",
                                 "time_in_force": "day", "client_order_id": cid}
@@ -441,7 +441,7 @@ def cycle(api, site, state, now, bars=None):
                  for k, t in trades.items()],
         "sleeves": sleeve_stats(done, today), "trades": done[-60:][::-1], "signals": seen,
         "events": events[-40:][::-1],
-        "limits": {"stock_usd": STOCK_USD, "opt_qty": OPT_QTY},
+        "limits": {"stock_qty": STOCK_QTY, "opt_qty": OPT_QTY},
     }
     try:
         site.publish(report)

@@ -122,7 +122,7 @@ def test_stock_entry_once_at_market_with_its_stop_kept_by_the_bot(long_signal):
     bot.cycle(api, site, state, NOW, bars=bars_at())
     assert len(api.posts) == 1
     o = api.posts[0]
-    assert o["symbol"] == "SPY" and o["side"] == "buy" and o["qty"] == str(10_000 // 705)
+    assert o["symbol"] == "SPY" and o["side"] == "buy" and o["qty"] == "1"
     assert o["type"] == "market" and "order_class" not in o and "stop_loss" not in o     # no broker stop: a touch must not exit
     assert o["client_order_id"] == "pb-stock-SPY-" + str(int(END.tz_localize(bot.NY).timestamp()))
     t = state["trades"]["stock:SPY"]
@@ -171,7 +171,7 @@ def test_option_entry_and_stop_on_a_3m_close_only(long_signal, monkeypatch):
     api, site, state = FakeApi(), FakeSite({"spy_opt": True}), {}
     bot.cycle(api, site, state, NOW, bars=bars_at())
     o = api.posts[0]
-    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == "2" and o["type"] == "market"
+    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == "1" and o["type"] == "market"
     t = state["trades"]["spy_opt:SPY"]
     assert t["stop"] == 704.5 and t["due"] == "2026-12-14T11:00:00-05:00"
     api.positions.append({"symbol": t["asset"], "qty": "2", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-80"})
