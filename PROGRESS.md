@@ -25,6 +25,11 @@ contract choice. Results in research/bot_filters.txt. Ideas were fixed before th
   worst day -$4,751 -> -$3,188. 2024-2026 stock R per trade falls: SPY +0.036 -> +0.026, MU +0.041 -> +0.023 (it cuts
   trades that would have become 30-minute winners: time exits 178 -> 88). With the 15m trend filter: options about the
   same as the filter alone (-$4,993), stock R about 0 (+0.008 / +0.001). Verdict: smaller daily swings, no better edge.
+- 5 (Joyeb 2026-12-15) VWAP close exit (3m close on the wrong side of the session VWAP). Options Sep-Dec: -$33,588 vs
+  base -$32,951 (SPY -$603 vs -$3,349, MU -$32,985 vs -$29,603). 2024-2026 stock R: SPY +0.034 (same), MU +0.007
+  (from +0.041). With the VWAP entry filter: options -$18,036 (SPY +$64, MU -$18,101); stock R SPY +0.077
+  (2024 +0.001 / 2025 +0.137 / 2026 +0.096), MU +0.037. Best SPY number so far, but 2024 flat and about 9 variants
+  have now been tried, so it needs forward data before anyone trusts it. MU: every VWAP version is worse.
 Verdict: none of the three is a proven fix; the stock signal is about +0.04 R before costs and options lose it.
 DATA EXPOSURE: SPY/MU 1m 2024-01 -> 2026-12 seen for this rule (evaluation only); SPY/MU option prints Sep-Dec 2026.
 
