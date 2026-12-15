@@ -151,8 +151,8 @@ def simulate(sym, d, lo, variant, tf=3):
     return pd.DataFrame(out)
 
 
-def price(client, tr, cache):
-    """Real option prints for one trade, bot's contract choice. Returns (gross $, net $) for 2 contracts or None."""
+def contract(client, tr, cache):
+    """The bot's contract for one trade: SPY same-day, MU nearest expiry, strike nearest the price. (occ, expiry) or None."""
     sym, day, call = tr["sym"], tr["day"], tr["side"] > 0
     key = (sym, day, call)
     if key not in cache:
@@ -161,8 +161,16 @@ def price(client, tr, cache):
     if not cs:
         return None
     exp = min(c[0] for c in cs)
-    occ = min((c for c in cs if c[0] == exp), key=lambda c: (abs(c[1] - tr["entry"]), c[1]))[2]
-    bars = OR._day_bars(client, occ, day, TODAY)
+    return min((c for c in cs if c[0] == exp), key=lambda c: (abs(c[1] - tr["entry"]), c[1]))[2], exp
+
+
+def price(client, tr, cache):
+    """Real option prints for one trade, bot's contract choice. Returns (gross $, net $) for 2 contracts or None."""
+    c = contract(client, tr, cache)
+    if c is None:
+        return None
+    sym = tr["sym"]
+    bars = OR._day_bars(client, c[0], tr["day"], TODAY)
     p_in, _ = OR.price_at(bars, tr["entry_time"], "o")
     p_out, _ = OR.price_at(bars, tr["exit_time"], "o")
     if p_in is None or p_out is None:

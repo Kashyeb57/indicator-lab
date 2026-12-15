@@ -4,6 +4,17 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 midday CT - Claude Code (local chart of every SATS-SS option trade, with expiry)
+Joyeb asked to see every trade of the main SATS-SS rule on charts, with each day's expiry. `python
+research/sats_options_page.py [start]` writes data/sats_page/ (git-ignored) from research/sats_options_page.html:
+MU and SPY, per trade day: 3m candles, SATS line, kept BUY/SELL and skipped flips, every option bought with strike,
+EXPIRY and price, the sell with $, the contract's 1-minute chart, and a table. Rule = bot_filters "base" (paperbot).
+Today's trades included (data refreshed to ~11:45 CT); open ones are priced at the last print.
+- bot_filters.py: contract() split out of price() (same behaviour). lab/optreal.py _day_bars: today's request ends
+  16 min ago (the free plan returns 403 for OPRA data newer than 15 min).
+- Sep 14 - Dec 15 midday: MU 325 trades -$32,074 after est. spread (-$12,072 at mid); MU today 5 trades -$2,470.
+Serve: python -m http.server 8611 --directory data/sats_page (site repo .claude/launch.json "sats-option-trades").
+
 ## 2026-12-15 CT - Claude Code (local chart of the MU option buys)
 Joyeb asked to see the option buys on a localhost chart. `python research/psar_options_page.py` writes
 data/psar_page/ (git-ignored, ~36 MB, 712 files) from research/psar_options_page.html: per trade day, MU candles

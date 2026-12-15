@@ -150,7 +150,8 @@ def _day_bars(client, occ, day, today):
     if path.exists():
         return pd.read_csv(path, index_col=0, parse_dates=True)
     ny = lambda h, m: (day + pd.Timedelta(hours=h, minutes=m)).tz_localize("America/New_York").tz_convert("UTC")
-    raw = client.bars(occ, ny(9, 30).strftime("%Y-%m-%dT%H:%M:%SZ"), ny(16, 1).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    end = min(ny(16, 1), pd.Timestamp.now(tz="UTC") - pd.Timedelta(minutes=16))   # free plan: no OPRA data newer than 15 min (403)
+    raw = client.bars(occ, ny(9, 30).strftime("%Y-%m-%dT%H:%M:%SZ"), end.strftime("%Y-%m-%dT%H:%M:%SZ"))
     df = pd.DataFrame(raw, columns=["t", "o", "h", "l", "c", "v", "n", "vw"])
     df.index = pd.to_datetime(df.pop("t"), utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
     df.index.name = "time"
