@@ -30,6 +30,11 @@ contract choice. Results in research/bot_filters.txt. Ideas were fixed before th
   (from +0.041). With the VWAP entry filter: options -$18,036 (SPY +$64, MU -$18,101); stock R SPY +0.077
   (2024 +0.001 / 2025 +0.137 / 2026 +0.096), MU +0.037. Best SPY number so far, but 2024 flat and about 9 variants
   have now been tried, so it needs forward data before anyone trusts it. MU: every VWAP version is worse.
+- 6 (Joyeb 2026-12-15) 5-minute candles instead of 3 (signal, ATR stop, exits all on 5m; research/bot_filters.py tf5 ->
+  bot_filters_5m.txt). Options Sep-Dec: A same rules -$17,753 (SPY -$5,027, MU -$12,726); B hold 50 min -$15,287;
+  C + VWAP entry/exit -$4,335 (+$3,848 at prints). BUT 2024-2026 stock R is NEGATIVE for every 5m version
+  (A SPY -0.034 / MU -0.015; C -0.027 / -0.018; most years below 0) where 3m is +0.036 / +0.041. The 3-month option
+  gain is fewer trades plus this period, not a better signal. Do not switch the bot to 5m on this evidence.
 Verdict: none of the three is a proven fix; the stock signal is about +0.04 R before costs and options lose it.
 DATA EXPOSURE: SPY/MU 1m 2024-01 -> 2026-12 seen for this rule (evaluation only); SPY/MU option prints Sep-Dec 2026.
 

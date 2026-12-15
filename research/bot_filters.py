@@ -31,9 +31,10 @@ import numpy as np
 import pandas as pd
 
 from lab import optreal as OR
+from lab import filters as F
 from lab.forward import _Ctx, half_spread
 from lab.indicators import sats
-from lab.odte import resample
+from lab.odte import atr, resample
 
 FROM, CUT = 9 * 60 + 35, 15 * 60 + 20          # options sleeve: signal bar close window / cutoff (NY minutes)
 HOLD = pd.Timedelta(minutes=30)
@@ -58,8 +59,31 @@ def load(sym, lo):
     return d[~d.index.duplicated(keep="last")].sort_index()[["open", "high", "low", "close", "volume"]]
 
 
-def simulate(sym, d, lo, variant):
-    ctx = _Ctx(sym, d, lo)
+class TfCtx:
+    """The chart rule's signal on other candle sizes (Joyeb 2026-12-15: 5-minute). Same steps as lab.forward._Ctx:
+    SATS flip kept by a SuperSmoother 12/26 turn on the flip bar or 1 before, ATR of the same candles."""
+    scalp_signals = _Ctx.scalp_signals
+
+    def __init__(self, d, tf):
+        t = d.index.hour * 60 + d.index.minute
+        self.b = b = resample(d[(t >= 570) & (t < 960)], tf)
+        r = sats._run(b, tf_minutes=tf)
+        self.raw_trend = r["trend"].to_numpy()
+        flip = ((r["trend"] != r["trend"].shift(1)) & r["warm"]).to_numpy().copy()
+        flip[:300] = False
+        self.flip = flip
+        self.A3 = atr(b).to_numpy()
+        o_ = np.asarray(F.osc(b["close"], "ss", 12, 26), float)
+        sl = np.diff(o_, prepend=o_[0])
+        self.turn_up = (sl > 0) & (np.roll(sl, 1) <= 0)
+        self.turn_dn = (sl < 0) & (np.roll(sl, 1) >= 0)
+        self.m3 = np.asarray(b.index.hour * 60 + b.index.minute)
+
+
+def simulate(sym, d, lo, variant, tf=3):
+    ctx = _Ctx(sym, d, lo) if tf == 3 else TfCtx(d, tf)
+    bar = pd.Timedelta(minutes=tf)
+    hold = pd.Timedelta(minutes=50) if "hold 50m" in variant else HOLD
     b, trend, A3 = ctx.b, ctx.raw_trend, ctx.A3
     C3 = b["close"].to_numpy(float)
     E7 = b["close"].ewm(span=7, adjust=False).mean().to_numpy(float)
@@ -77,7 +101,7 @@ def simulate(sym, d, lo, variant):
 
     out, busy_until, cool_until = [], pd.Timestamp.min, pd.Timestamp.min
     for j, s in ctx.scalp_signals(0, 24 * 60):
-        E = b.index[j] + pd.Timedelta(minutes=3)                     # signal bar close = the bot's decision minute
+        E = b.index[j] + bar                                         # signal bar close = the bot's decision minute
         if E < pd.Timestamp(lo) or not (FROM <= E.hour * 60 + E.minute < CUT) or not (A3[j] > 0):
             continue
         if E < busy_until or E < cool_until:                       # a trade is still open (or cooling down)
@@ -96,11 +120,11 @@ def simulate(sym, d, lo, variant):
         elif variant == "2b whipsaw skip" and flips[j] >= 2:
             continue
         stop = px - s * A3[j]
-        due = min(E + HOLD, E.normalize() + pd.Timedelta(minutes=CUT))
+        due = min(E + hold, E.normalize() + pd.Timedelta(minutes=CUT))
         ex, why = due, "time" if due < E.normalize() + pd.Timedelta(minutes=CUT) else "cutoff"
         q = j + 1
         while q < len(b) and b.index[q].normalize() == E.normalize():
-            T = b.index[q] + pd.Timedelta(minutes=3)
+            T = b.index[q] + bar
             if T >= due:
                 break
             if s * (C3[q] - stop) <= 0:
@@ -158,6 +182,38 @@ def summary(df, col):
             "green days": f"{(days > 0).sum()}/{len(days)}", "worst day": f"{days.min():+,.0f}"}
 
 
+def main_tf5():
+    """3m vs 5m candles (Joyeb 2026-12-15), written to research/bot_filters_5m.txt."""
+    client = OR.Client()
+    data = {s: load(s, "2023-11-01") for s in ("SPY", "MU")}
+    runs = [("3m current bot", "base", 3), ("3m VWAP entry + exit", "1a trend VWAP + VWAP exit", 3),
+            ("5m A same rules", "base", 5), ("5m B hold 50 min", "base hold 50m", 5),
+            ("5m C VWAP entry + exit", "1a trend VWAP + VWAP exit", 5)]
+    cache, rows, big = {}, [], []
+    for name, v, tf in runs:
+        tr = pd.concat([simulate(s, data[s], OPT_LO, v, tf) for s in ("SPY", "MU")], ignore_index=True)
+        pr = [price(client, r, cache) for r in tr.to_dict("records")]
+        ok = [p is not None for p in pr]
+        tr = tr[ok].assign(market=[p[1] for p in pr if p], mid=[p[0] for p in pr if p])
+        for fill in ("market", "mid"):
+            for sym in ("SPY", "MU", "both"):
+                t = tr if sym == "both" else tr[tr.sym == sym]
+                rows.append({"test": name, "fills": fill, "sym": sym, **summary(t, fill)})
+        print(name, "exits ($, market):", tr.groupby("why")["market"].agg(["count", "sum"]).round(0).to_dict("index"))
+        tb = pd.concat([simulate(s, data[s], "2024-01-02", v, tf) for s in ("SPY", "MU")], ignore_index=True)
+        for sym in ("SPY", "MU"):
+            t = tb[tb.sym == sym]
+            yr = t.groupby(t.day.dt.year)["R"].mean()
+            big.append({"test": name, "sym": sym, "trades": len(t), "win%": f"{100 * (t.R > 0).mean():.0f}%",
+                        "avg R": f"{t.R.mean():+.3f}", "avg R 2024/25/26": " ".join(f"{x:+.3f}" for x in yr)})
+    res = pd.DataFrame(rows)
+    pd.set_option("display.width", 220)
+    print("\n== Options with real prints, 2026-09-14 -> 2026-12-14, 2 contracts ==")
+    print(res.to_string(index=False))
+    print("\n== Stock move only, 2024-01-02 -> 2026-12-14 (R = move / ATR of that candle size) ==")
+    print(pd.DataFrame(big).to_string(index=False))
+
+
 def main():
     client = OR.Client()
     data = {s: load(s, "2023-11-01") for s in ("SPY", "MU")}
@@ -198,4 +254,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main_tf5() if sys.argv[1:] == ["tf5"] else main()

@@ -1,0 +1,51 @@
+3m current bot exits ($, market): {'cutoff': {'count': 46, 'sum': -282.0}, 'flip': {'count': 238, 'sum': -17802.0}, 'stop': {'count': 199, 'sum': -54319.0}, 'time': {'count': 178, 'sum': 39452.0}}
+3m VWAP entry + exit exits ($, market): {'cutoff': {'count': 25, 'sum': -210.0}, 'flip': {'count': 102, 'sum': -9400.0}, 'stop': {'count': 88, 'sum': -27027.0}, 'time': {'count': 87, 'sum': 23721.0}, 'vwap': {'count': 29, 'sum': -5121.0}}
+5m A same rules exits ($, market): {'cutoff': {'count': 29, 'sum': -841.0}, 'flip': {'count': 82, 'sum': -14860.0}, 'stop': {'count': 86, 'sum': -34019.0}, 'time': {'count': 209, 'sum': 31967.0}}
+5m B hold 50 min exits ($, market): {'cutoff': {'count': 38, 'sum': -168.0}, 'flip': {'count': 153, 'sum': -15608.0}, 'stop': {'count': 109, 'sum': -39498.0}, 'time': {'count': 106, 'sum': 39987.0}}
+5m C VWAP entry + exit exits ($, market): {'cutoff': {'count': 12, 'sum': 502.0}, 'flip': {'count': 39, 'sum': -5631.0}, 'stop': {'count': 45, 'sum': -18168.0}, 'time': {'count': 92, 'sum': 26178.0}, 'vwap': {'count': 30, 'sum': -7217.0}}
+
+== Options with real prints, 2026-09-14 -> 2026-12-14, 2 contracts ==
+                  test  fills  sym  trades win% total $ avg $   PF green days worst day
+        3m current bot market  SPY     341  31%  -3,349   -10 0.81      25/65    -1,249
+        3m current bot market   MU     320  27% -29,603   -93 0.59      18/64    -4,649
+        3m current bot market both     661  29% -32,951   -50 0.63      17/65    -4,751
+        3m current bot    mid  SPY     341  32%  -1,098    -3 0.93      26/65    -1,196
+        3m current bot    mid   MU     320  35% -10,056   -31 0.83      23/64    -3,610
+        3m current bot    mid both     661  33% -11,154   -17 0.85      23/65    -3,686
+  3m VWAP entry + exit market  SPY     173  32%     +64    +0 1.01      25/63      -571
+  3m VWAP entry + exit market   MU     158  25% -18,101  -115 0.54      11/60    -2,974
+  3m VWAP entry + exit market both     331  29% -18,036   -54 0.62      20/64    -3,022
+  3m VWAP entry + exit    mid  SPY     173  33%  +1,206    +7 1.16      26/63      -538
+  3m VWAP entry + exit    mid   MU     158  34%  -7,990   -51 0.75      15/60    -1,988
+  3m VWAP entry + exit    mid both     331  33%  -6,784   -20 0.83      23/64    -1,924
+       5m A same rules market  SPY     211  27%  -5,027   -24 0.62      18/63      -759
+       5m A same rules market   MU     195  33% -12,726   -65 0.77      19/64    -4,705
+       5m A same rules market both     406  30% -17,753   -44 0.74      20/65    -4,926
+       5m A same rules    mid  SPY     211  28%  -3,634   -17 0.70      18/63      -726
+       5m A same rules    mid   MU     195  37%    +252    +1 1.01      21/64    -4,008
+       5m A same rules    mid both     406  33%  -3,382    -8 0.94      22/65    -4,196
+      5m B hold 50 min market  SPY     211  22%  -6,791   -32 0.56      17/63      -971
+      5m B hold 50 min market   MU     195  28%  -8,496   -44 0.86      21/64    -4,934
+      5m B hold 50 min market both     406  25% -15,287   -38 0.80      19/65    -5,325
+      5m B hold 50 min    mid  SPY     211  24%  -5,398   -26 0.62      19/63      -938
+      5m B hold 50 min    mid   MU     195  32%  +4,546   +23 1.09      23/64    -4,240
+      5m B hold 50 min    mid both     406  28%    -852    -2 0.99      22/65    -4,598
+5m C VWAP entry + exit market  SPY     114  29%  -1,878   -16 0.74      15/54      -759
+5m C VWAP entry + exit market   MU     104  33%  -2,457   -24 0.92      20/54    -2,139
+5m C VWAP entry + exit market both     218  31%  -4,335   -20 0.88      17/63    -2,504
+5m C VWAP entry + exit    mid  SPY     114  30%  -1,126   -10 0.83      15/54      -726
+5m C VWAP entry + exit    mid   MU     104  38%  +4,974   +48 1.19      22/54    -1,778
+5m C VWAP entry + exit    mid both     218  33%  +3,848   +18 1.12      21/63    -2,064
+
+== Stock move only, 2024-01-02 -> 2026-12-14 (R = move / ATR of that candle size) ==
+                  test sym  trades win%  avg R     avg R 2024/25/26
+        3m current bot SPY    3653  41% +0.036 +0.010 +0.093 +0.005
+        3m current bot  MU    3636  42% +0.041 +0.040 +0.097 -0.019
+  3m VWAP entry + exit SPY    1866  40% +0.077 +0.001 +0.137 +0.096
+  3m VWAP entry + exit  MU    1856  39% +0.037 +0.107 +0.042 -0.042
+       5m A same rules SPY    2242  44% -0.034 -0.081 -0.018 -0.004
+       5m A same rules  MU    2228  45% -0.015 -0.035 +0.040 -0.048
+      5m B hold 50 min SPY    2242  40% -0.035 -0.045 -0.020 -0.041
+      5m B hold 50 min  MU    2228  41% -0.010 -0.061 +0.039 -0.005
+5m C VWAP entry + exit SPY    1303  40% -0.027 -0.060 -0.022 +0.004
+5m C VWAP entry + exit  MU    1212  41% -0.018 -0.028 -0.004 -0.021
