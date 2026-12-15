@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><title>SATS-SS option trades - last year</title>
+<!doctype html><html><head><meta charset="utf-8"><title>SATS-SS indicator option trades - last year</title>
 <script src="lwc.js"></script>
 <style>
 html,body{height:100%}body{margin:0;background:#131722;color:#d1d4dc;font:13px system-ui,Segoe UI,Arial;display:flex;flex-direction:column}
@@ -7,10 +7,10 @@ select,button{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-r
 .lbl{padding:6px 12px;color:#9598a1}#info{padding:6px 12px;min-height:18px}#c{flex:1;min-height:300px}
 .pos{color:#089981}.neg{color:#f23645}.call{color:#00E676}.put{color:#E040FB}
 </style></head><body>
-<div id="top"><b>SATS-SS option trades, last year</b>
+<div id="top"><b>SATS-SS indicator's own trades on options, last year</b>
 <select id="sym"><option>MU</option><option>SPY</option></select>
 <select id="day"></select><button id="prev">Prev day</button><button id="next">Next day</button><span id="tot"></span></div>
-<div class="lbl">Only the option prices we held: each trade's contract, 1-minute candles from BUY to EXIT, one trade after another (calls and puts
+<div class="lbl">Indicator BUY / BUY day = call, SELL / SELL day = put, held until the opposite signal, FLAT or 14:55. Only the option prices we held: each trade's contract, 1-minute candles from BUY to EXIT, one trade after another (calls and puts
 together). <span class="call">Green BUY = CALL</span>, <span class="put">purple BUY = PUT</span>, with strike, expiry and price paid; yellow EXIT = price sold and $ after est. spread.
 Chicago time. Scroll or drag to move, wheel to zoom. Hover a candle for the trade.</div>
 <div id="info"></div><div id="c"></div>
@@ -44,7 +44,7 @@ function go(){const g=days[$('day').value]; if(!g) return;
   ch.timeScale().setVisibleRange({from:g[0].t0,to:g[g.length-1].t1}); info(g[0]);}
 function info(t){
   $('info').innerHTML=`<b class="${t.kind==='CALL'?'call':'put'}">${t.kind}</b> ${t.occ} &nbsp; strike ${t.strike}, expires ${t.exp} (${t.dte} day${t.dte===1?'':'s'})
-    &nbsp;| ${t.day} bought ${t.t_in} at $${t.p_in.toFixed(2)}, exit ${t.t_out} at $${t.p_out.toFixed(2)} (${t.why})
+    &nbsp;| ${t.signal} signal | ${t.day} bought ${t.t_in} at $${t.p_in.toFixed(2)}, exit ${t.t_out} at $${t.p_out.toFixed(2)} (${t.why})
     &nbsp;| stock ${t.s_in.toFixed(2)} to ${t.s_out.toFixed(2)} &nbsp;| <b class="${t.net>=0?'pos':'neg'}">${money(t.net)}</b> after est. spread, ${money(t.mid)} at mid`;}
 ch.subscribeCrosshairMove(p=>{if(p.time&&at.has(p.time)) info(rows[at.get(p.time)]);});
 $('sym').onchange=build; $('day').onchange=go;

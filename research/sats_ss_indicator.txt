@@ -1,0 +1,33 @@
+MU: 4151 trades (340 unpriced), median hold 18 min, exits {'flat': 2441, 'opposite': 1456, 'end of day': 253, 'open, last print': 1}, api calls 228
+  by exit ($ market): {'end of day': {'count': 253, 'sum': 35219.0}, 'flat': {'count': 2441, 'sum': -153427.0}, 'open, last print': {'count': 1, 'sum': -173.0}, 'opposite': {'count': 1456, 'sum': -88813.0}}
+  by signal ($ market): {'day start': {'count': 322, 'sum': -27949.0}, 'flip': {'count': 3829, 'sum': -179245.0}}
+SPY: 4523 trades (19 unpriced), median hold 18 min, exits {'flat': 2753, 'opposite': 1523, 'end of day': 246, 'open, last print': 1}, api calls 522
+  by exit ($ market): {'end of day': {'count': 246, 'sum': 14660.0}, 'flat': {'count': 2753, 'sum': -25302.0}, 'open, last print': {'count': 1, 'sum': 175.0}, 'opposite': {'count': 1523, 'sum': -9116.0}}
+  by signal ($ market): {'day start': {'count': 328, 'sum': 2407.0}, 'flip': {'count': 4195, 'sum': -21989.0}}
+
+== SATS-SS indicator's own trades on options, real prints 2024-02-01 -> today, 2 contracts; market = modelled half spread each side ==
+sym year  side  trades win% market $   mid $ stock R avg   PF
+ MU  all  both    4151  27% -207,195 -29,872      +0.022 0.62
+ MU  all calls    2156  28% -110,572 -18,136      +0.060 0.60
+ MU  all  puts    1995  26%  -96,623 -11,736      -0.020 0.63
+ MU 2024  both    1259  25%  -21,624  -3,260      +0.003 0.45
+ MU 2024 calls     648  24%  -13,144  -3,712      -0.040 0.36
+ MU 2024  puts     611  26%   -8,479    +452      +0.048 0.54
+ MU 2025  both    1406  27%  -23,235  +4,770      +0.081 0.62
+ MU 2025 calls     750  31%  -10,970  +4,228      +0.167 0.67
+ MU 2025  puts     656  23%  -12,265    +542      -0.017 0.56
+ MU 2026  both    1486  28% -162,336 -31,382      -0.018 0.63
+ MU 2026 calls     758  30%  -86,457 -18,652      +0.040 0.61
+ MU 2026  puts     728  27%  -75,878 -12,730      -0.079 0.65
+SPY  all  both    4523  28%  -19,582 +10,270      +0.045 0.90
+SPY  all calls    2345  28%  -14,887    +590      -0.012 0.85
+SPY  all  puts    2178  28%   -4,695  +9,680      +0.106 0.95
+SPY 2024  both    1421  28%   -8,057  +1,322      +0.055 0.83
+SPY 2024 calls     735  28%   -6,515  -1,664      -0.019 0.74
+SPY 2024  puts     686  27%   -1,542  +2,986      +0.135 0.93
+SPY 2025  both    1567  29%      -90 +10,252      +0.061 1.00
+SPY 2025 calls     816  28%   -1,148  +4,238      -0.003 0.97
+SPY 2025  puts     751  30%   +1,057  +6,014      +0.130 1.03
+SPY 2026  both    1535  28%  -11,435  -1,304      +0.018 0.85
+SPY 2026 calls     794  28%   -7,224  -1,984      -0.015 0.81
+SPY 2026  puts     741  28%   -4,211    +680      +0.055 0.89

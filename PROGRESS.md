@@ -4,6 +4,17 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 afternoon CT - Claude Code (SATS-SS INDICATOR's own trades on options, not the bot's rule)
+Joyeb: test SATS-SS itself, not the bot's buy/sell. `research/sats_ss_indicator.py` trades sats_ehlers_b1's own
+signals (his TradingView SATS-SS was ported from it): BUY / BUY day -> 2 ATM calls, SELL / SELL day -> 2 ATM puts,
+held until the opposite signal (reverse), FLAT (grey flip against) or 15:55 NY; no bot filter, stop, 30 min or window.
+Self-check: every entry's side = the indicator's signal() position at that bar. Results research/sats_ss_indicator.txt.
+- Feb 2024 -> Dec 15 2026 midday, market fills: MU 4,151 trades -$207,195 (-$29,872 at mid; 2024 -21.6k, 2025 -23.2k,
+  2026 -162.3k as MU options got ~5x pricier); SPY 4,523 trades -$19,582 (+$10,270 at mid). Win rate 27-28%, median
+  hold 18 min, ~6 trades a day per symbol. Exits: FLAT -$153k (MU), opposite -$89k, end of day +$35k.
+- Stock move per trade slightly positive (MU +0.022 R, SPY +0.045 R): the options lose it to spread and decay.
+- research/sats_options_page.py now charts these trades (last year: MU 1,560 trades -$164,918, SPY 1,605).
+
 ## 2026-12-15 afternoon CT - Claude Code (SATS-SS trades page: one options-only chart, last year)
 Joyeb: drop the stock chart; one chart of only the option prices we held, calls and puts together, each marked CALL or
 PUT, all expiries, last year. research/sats_options_page.py now writes one trades.json (each trade's contract 1m bars
