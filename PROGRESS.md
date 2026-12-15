@@ -4,6 +4,13 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 CT - Claude Code (local chart of the MU option buys)
+Joyeb asked to see the option buys on a localhost chart. `python research/psar_options_page.py` writes
+data/psar_page/ (git-ignored, ~36 MB, 712 files) from research/psar_options_page.html: per trade day, MU candles
+(5m or 3m) with EMA 7 / EMA 200 / SAR and the indicator's marks, every BUY CALL / BUY PUT and SELL with $ after the
+spread model, and the bought contract's own 1-minute chart. Own-exits version, Feb 2024 on, Chicago time.
+Serve: python -m http.server 8610 --directory data/psar_page (site repo .claude/launch.json "mu-option-buys").
+
 ## 2026-12-15 CT - Claude Code (PSAR+EMA+MACD Trend, Micron options only)
 Joyeb: "test on micron not spy". `python research/psar_macd_trend.py mu` -> research/psar_macd_trend_mu.txt: MU
 trades from the same rule, real prints 2024-02 -> 2026-12, P&L at half spreads of 0 / 0.5 / 1 / 1.5% of the option

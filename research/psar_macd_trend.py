@@ -210,7 +210,7 @@ def mu_prices(client, tr, cache):
         p_in, _ = OR.price_at(bars, r["entry_time"], "o")
         p_out, _ = OR.price_at(bars, r["exit_time"], "o")
         if p_in is not None and p_out is not None:
-            rows.append({**r, "p_in": p_in, "p_out": p_out, "dte": (pd.Timestamp(exp) - day).days})
+            rows.append({**r, "occ": occ, "p_in": p_in, "p_out": p_out, "dte": (pd.Timestamp(exp) - day).days})
     return pd.DataFrame(rows)
 
 

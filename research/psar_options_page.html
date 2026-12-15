@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><title>MU option buys - PSAR+EMA+MACD Trend</title>
+<script src="lwc.js"></script>
+<style>
+body{margin:0;background:#131722;color:#d1d4dc;font:13px system-ui,Segoe UI,Arial}
+#top{display:flex;gap:10px;align-items:center;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #2a2e39}
+select,button{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:4px;padding:5px 8px;font:inherit}
+.lbl{padding:6px 12px;color:#9598a1}#c1{height:46vh}#c2{height:30vh}
+table{border-collapse:collapse;margin:6px 12px 20px;width:calc(100% - 24px)}td,th{padding:4px 8px;border-bottom:1px solid #2a2e39;text-align:left}
+tr.row{cursor:pointer}tr.row:hover,tr.on{background:#1e222d}.pos{color:#089981}.neg{color:#f23645}
+</style></head><body>
+<div id="top"><b>Micron option buys</b>
+<select id="ver"><option value="5">5-min candles, indicator's own exits</option><option value="3">3-min candles, indicator's own exits</option></select>
+<select id="day"></select><button id="prev">Prev day</button><button id="next">Next day</button><span id="tot"></span></div>
+<div class="lbl">MU stock, Chicago time. Grey line EMA 7, red line EMA 200, dots = SAR, white marks = the indicator.
+Green BUY CALL / red BUY PUT = option bought at that candle's close; yellow = sold. Click a trade row to see its contract below.</div>
+<div id="c1"></div><div class="lbl" id="ol"></div><div id="c2"></div><table id="tbl"></table>
+<script>
+const base={autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},grid:{vertLines:{color:'#1e222d'},horzLines:{color:'#1e222d'}},
+  timeScale:{timeVisible:true,secondsVisible:false},rightPriceScale:{borderColor:'#2a2e39'}};
+const candle={upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'};
+const quiet={priceLineVisible:false,lastValueVisible:false};
+const ch1=LightweightCharts.createChart(document.getElementById('c1'),base), ch2=LightweightCharts.createChart(document.getElementById('c2'),base);
+const s1=ch1.addCandlestickSeries(candle), s2=ch2.addCandlestickSeries(candle);
+const e7=ch1.addLineSeries({color:'#B2B5BE',lineWidth:1,...quiet}), e200=ch1.addLineSeries({color:'#FF5252',lineWidth:2,...quiet});
+const sar=ch1.addLineSeries({color:'#9598a1',lineVisible:false,pointMarkersVisible:true,pointMarkersRadius:1.5,...quiet});
+const $=id=>document.getElementById(id), money=v=>(v>=0?'+$':'-$')+Math.abs(v).toLocaleString();
+let T=[], page=null, dayTrades=[];
+const snap=(bars,t)=>bars.reduce((best,b)=>Math.abs(b.time-t)<Math.abs(best-t)?b.time:best,bars[0].time);
+function fillDays(){
+  const tf=+$('ver').value, rows=T.filter(t=>t.tf===tf), by={};
+  rows.forEach(t=>{(by[t.day]=by[t.day]||[]).push(t);});
+  const net=rows.reduce((s,t)=>s+t.net,0), mid=rows.reduce((s,t)=>s+t.mid,0);
+  $('tot').innerHTML=`All ${rows.length} trades since Feb 2024: <b class="${net>=0?'pos':'neg'}">${money(net)}</b> after est. spread, ${money(mid)} at mid`;
+  $('day').innerHTML=Object.keys(by).sort().map(d=>{const n=by[d].reduce((s,t)=>s+t.net,0);
+    return `<option value="${d}">${d}   ${by[d].length} trade${by[d].length>1?'s':''}   ${money(n)}</option>`;}).join('');
+  $('day').value=$('day').options[$('day').options.length-1].value;
+}
+async function show(){
+  const tf=+$('ver').value, day=$('day').value;
+  dayTrades=T.filter(t=>t.tf===tf&&t.day===day);
+  page=await (await fetch(`${tf}m_${day.replaceAll('-','')}.json`)).json();
+  s1.setData(page.candles); e7.setData(page.e7); e200.setData(page.e200); sar.setData(page.sar);
+  const mk=page.marks.map(m=>({...m,color:'#FFFFFF',size:0.6}));
+  dayTrades.forEach(t=>{const call=t.kind==='CALL';
+    mk.push({time:t.sig,position:call?'belowBar':'aboveBar',shape:call?'arrowUp':'arrowDown',color:call?'#00E676':'#FF5252',size:1.6,text:`BUY ${t.kind} $${t.p_in.toFixed(2)}`});
+    mk.push({time:t.sig_out,position:call?'aboveBar':'belowBar',shape:'circle',color:'#FFEB3B',size:1.2,text:`SELL $${t.p_out.toFixed(2)} ${money(t.net)}`});});
+  mk.sort((a,b)=>a.time-b.time); s1.setMarkers(mk); ch1.timeScale().fitContent();
+  $('tbl').innerHTML='<tr><th>Bought</th><th>Contract</th><th>Days to expiry</th><th>Buy (CT)</th><th>Sell (CT)</th><th>MU in / out</th><th>Paid</th><th>Sold</th><th>Why sold</th><th>Net, est. spread</th><th>Net at mid</th></tr>'+
+    dayTrades.map((t,i)=>`<tr class="row" data-i="${i}"><td>${t.kind}</td><td>${t.occ}</td><td>${t.dte}</td><td>${t.t_in}</td><td>${t.t_out}</td><td>${t.s_in.toFixed(2)} / ${t.s_out.toFixed(2)}</td><td>$${t.p_in.toFixed(2)}</td><td>$${t.p_out.toFixed(2)}</td><td>${t.why}</td><td class="${t.net>=0?'pos':'neg'}">${money(t.net)}</td><td class="${t.mid>=0?'pos':'neg'}">${money(t.mid)}</td></tr>`).join('');
+  document.querySelectorAll('tr.row').forEach(r=>r.onclick=()=>showOpt(+r.dataset.i));
+  showOpt(0);
+}
+function showOpt(i){
+  const t=dayTrades[i], bars=page.opts[t.occ];
+  document.querySelectorAll('tr.row').forEach(r=>r.classList.toggle('on',+r.dataset.i===i));
+  $('ol').textContent=`${t.occ}: ${t.kind} strike ${t.strike}, 1-minute prices of the contract. 2 contracts, x100 shares each.`;
+  s2.setData(bars);
+  s2.setMarkers([{time:snap(bars,t.tin),position:'belowBar',shape:'arrowUp',color:'#2962FF',size:1.6,text:`BUY $${t.p_in.toFixed(2)}`},
+                 {time:snap(bars,t.tout),position:'aboveBar',shape:'arrowDown',color:'#FFEB3B',size:1.6,text:`SELL $${t.p_out.toFixed(2)} ${money(t.net)}`}].sort((a,b)=>a.time-b.time));
+  ch2.timeScale().fitContent();
+}
+$('ver').onchange=()=>{fillDays();show();}; $('day').onchange=show;
+$('prev').onclick=()=>{const s=$('day');if(s.selectedIndex>0){s.selectedIndex--;show();}};
+$('next').onclick=()=>{const s=$('day');if(s.selectedIndex<s.options.length-1){s.selectedIndex++;show();}};
+fetch('trades.json').then(r=>r.json()).then(d=>{T=d;fillDays();show();});
+</script></body></html>
