@@ -1,0 +1,168 @@
+"""Joyeb's TradingView indicator "PSAR+EMA+MACD Trend" as an options rule for the paper bot (Joyeb 2026-12-15).
+
+Indicator = the site port src/components/Terminal/tvStudies.mjs psarTrend() + oneMinuteTrend() (ported from his Pine
+2026-12-11, matched to his TV marks on MU 3m), with the settings in his screenshots of 2026-12-15:
+  SAR .02/.02/.2, slow EMA 200, fast EMA 7, MACD 12/26/9, ADX 14 > 20, EMA-slope filter on, one entry per trend leg,
+  "EL/ES on every SAR flip" off, MACD-event filter off, strict 1m exit filter (1m EMA 7/21, angle lookback 1, min 0.3).
+  Long  : SAR below close, close > EMA200, MACD > signal, ADX > 20, EMA200 > EMA200[2], EMA7 > EMA200; first bar of
+          that state, once per stretch above the 200 EMA.  Short: mirror.
+  Exit Long mark : SAR flips above close AND the last 1m bar in the candle is bearish (EMA7 <= EMA21, 1-bar EMA7 change
+          / ATR14 <= -0.3) AND close still > EMA200.  Exit Short: mirror.
+Trade rule (fixed before the run): signal candle CLOSE 09:35-15:20 NY (the bot's options window), filled at that
+minute's open, one trade per symbol at a time, 2 ATM contracts (SPY same-day, MU nearest expiry), real Alpaca prints.
+  A own exits : the indicator's Exit mark | the opposite entry mark | 15:20 NY cutoff
+  B A + bot   : A plus the bot's 1 ATR stop (a candle CLOSE past it) and 30 min after entry
+  C SAR flip  : any SAR flip against the trade | the opposite entry mark | cutoff (no 1m filter, no EMA side)
+Bars: RTH only (09:30-16:00 NY), continuous across days, Alpaca SIP. TradingView may use other session settings.
+Read-only market data. Keys from .env, never printed. Usage: python research/psar_macd_trend.py
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "research"))
+import numpy as np
+import pandas as pd
+
+from bot_filters import CUT, FROM, OPT_LO, load, price, summary
+from lab import optreal as OR
+from lab.indicators.psar_ema200 import adx, psar
+from lab.odte import atr, resample
+
+HOLD = pd.Timedelta(minutes=30)
+VARIANTS = ["A own exits", "B own exits + bot stop/30m", "C any SAR flip"]
+
+
+def pine_ema(x, n):
+    """ta.ema: seeded with the simple mean of the first n values."""
+    v = np.asarray(x, float); out = np.full(len(v), np.nan)
+    if len(v) >= n:
+        out[n - 1] = v[:n].mean(); a = 2 / (n + 1)
+        for i in range(n, len(v)):
+            out[i] = a * v[i] + (1 - a) * out[i - 1]
+    return out
+
+
+def rth(d):
+    t = d.index.hour * 60 + d.index.minute
+    return d[(t >= 570) & (t < 960)]
+
+
+def indicator(d1, tf):
+    """Candles plus the indicator's marks, same steps as tvStudies.mjs psarTrend()."""
+    b = resample(d1, tf)
+    c = b["close"].to_numpy(float)
+    sar, _ = psar(b["high"], b["low"], c, 0.02, 0.02, 0.2)
+    slow, fast = pine_ema(c, 200), pine_ema(c, 7)
+    line = pine_ema(c, 12) - pine_ema(c, 26)
+    sig = np.full(len(c), np.nan); ok = ~np.isnan(line)
+    sig[ok] = pine_ema(line[ok], 9)
+    dx = adx(b, 14, 14).to_numpy(float)
+    # 1m filter: the last 1m bar inside each candle
+    c1 = d1["close"].to_numpy(float)
+    f7, s21, a1 = pine_ema(c1, 7), pine_ema(c1, 21), atr(d1, 14).to_numpy(float)
+    ang = np.r_[np.nan, np.diff(f7)] / a1
+    m = d1.index.hour * 60 + d1.index.minute
+    key = d1.index.normalize() + pd.to_timedelta(570 + (m - 570) // tf * tf, unit="min")
+    one = pd.DataFrame({"bull": (f7 >= s21) & (ang >= 0.3), "bear": (f7 <= s21) & (ang <= -0.3)}, index=d1.index)
+    one = one.groupby(key).last().reindex(b.index).fillna(False)
+    m_bull, m_bear = one["bull"].to_numpy(bool), one["bear"].to_numpy(bool)
+
+    n = len(b)
+    L, S, XL, XS, FU, FD = (np.zeros(n, bool) for _ in range(6))
+    took_l = took_s = prev_l = prev_s = False
+    with np.errstate(invalid="ignore"):
+        for i in range(2, n):
+            bull, bear = c[i] > slow[i], c[i] < slow[i]
+            if bull and not c[i - 1] > slow[i - 1]: took_s = False
+            if bear and not c[i - 1] < slow[i - 1]: took_l = False
+            sb, sr = sar[i] < c[i], sar[i] > c[i]
+            lr = sb and bull and line[i] > sig[i] and dx[i] > 20 and slow[i] > slow[i - 2] and fast[i] > slow[i]
+            sh = sr and bear and line[i] < sig[i] and dx[i] > 20 and slow[i] < slow[i - 2] and fast[i] < slow[i]
+            L[i] = lr and not prev_l and not took_l
+            S[i] = sh and not prev_s and not took_s
+            took_l |= L[i]; took_s |= S[i]; prev_l, prev_s = lr, sh
+            FU[i] = sb and sar[i - 1] >= c[i - 1]
+            FD[i] = sr and sar[i - 1] <= c[i - 1]
+            XL[i] = FD[i] and m_bear[i] and bull
+            XS[i] = FU[i] and m_bull[i] and bear
+    return b, dict(L=L, S=S, XL=XL, XS=XS, FU=FU, FD=FD, A=atr(b).to_numpy(float))
+
+
+def simulate(sym, d, lo, variant, tf):
+    d1 = rth(d)
+    b, k = indicator(d1, tf)
+    bar = pd.Timedelta(minutes=tf)
+    C, A = b["close"].to_numpy(float), k["A"]
+    O1, C1 = d1["open"], d1["close"]
+    out, busy = [], pd.Timestamp.min
+    for j in np.flatnonzero(k["L"] | k["S"]):
+        s = 1 if k["L"][j] else -1
+        E = b.index[j] + bar
+        if E < pd.Timestamp(lo) or not (FROM <= E.hour * 60 + E.minute < CUT) or E < busy or E not in O1.index:
+            continue
+        stop = float(C1[C1.index < E].iloc[-1]) - s * A[j]
+        cut = E.normalize() + pd.Timedelta(minutes=CUT)
+        due = min(E + HOLD, cut) if variant.startswith("B") else cut
+        ex, why = due, "time" if due < cut else "cutoff"
+        own = k["XL"] if s > 0 else k["XS"]
+        flip = k["FD"] if s > 0 else k["FU"]
+        opp = k["S"] if s > 0 else k["L"]
+        q = j + 1
+        while q < len(b) and b.index[q].normalize() == E.normalize():
+            T = b.index[q] + bar
+            if T >= due:
+                break
+            if variant.startswith("B") and s * (C[q] - stop) <= 0:
+                ex, why = T, "stop"; break
+            if (flip if variant.startswith("C") else own)[q]:
+                ex, why = T, "sar flip" if variant.startswith("C") else "exit mark"; break
+            if opp[q]:
+                ex, why = T, "opposite"; break
+            q += 1
+        if ex not in O1.index:
+            ex = O1.index[O1.index.searchsorted(ex) - 1]
+        S0, S1 = float(O1[E]), float(O1[ex])
+        out.append(dict(sym=sym, day=E.normalize(), side=s, entry_time=E, exit_time=ex, entry=S0, exit=S1, why=why,
+                        R=s * (S1 - S0) / A[j]))
+        busy = ex
+    return pd.DataFrame(out)
+
+
+def main():
+    client = OR.Client()
+    data = {s: load(s, "2023-11-01") for s in ("SPY", "MU")}
+    cache, rows, big = {}, [], []
+    for tf in (3, 5):
+        for v in VARIANTS:
+            name = f"{tf}m {v}"
+            tr = pd.concat([simulate(s, data[s], OPT_LO, v, tf) for s in ("SPY", "MU")], ignore_index=True)
+            pr = [price(client, r, cache) for r in tr.to_dict("records")]
+            ok = [p is not None for p in pr]
+            print(name, "unpriced:", len(ok) - sum(ok))
+            tr = tr[ok].assign(market=[p[1] for p in pr if p], mid=[p[0] for p in pr if p])
+            for fill in ("market", "mid"):
+                for sym in ("SPY", "MU", "both"):
+                    t = tr if sym == "both" else tr[tr.sym == sym]
+                    rows.append({"test": name, "fills": fill, "sym": sym, **summary(t, fill)})
+            print("  exits ($, market):", tr.groupby("why")["market"].agg(["count", "sum"]).round(0).to_dict("index"))
+            print("  calls/puts ($, market):", tr.groupby(np.where(tr.side > 0, "call", "put"))["market"].agg(["count", "sum"]).round(0).to_dict("index"))
+            print("  hold minutes (median):", float(((tr.exit_time - tr.entry_time).dt.total_seconds() / 60).median()) if len(tr) else None)
+            tb = pd.concat([simulate(s, data[s], "2024-01-02", v, tf) for s in ("SPY", "MU")], ignore_index=True)
+            for sym in ("SPY", "MU"):
+                t = tb[tb.sym == sym]
+                yr = t.groupby(t.day.dt.year)["R"].mean()
+                big.append({"test": name, "sym": sym, "trades": len(t), "win%": f"{100 * (t.R > 0).mean():.0f}%",
+                            "avg R": f"{t.R.mean():+.3f}", "avg R 2024/25/26": " ".join(f"{x:+.3f}" for x in yr)})
+    pd.set_option("display.width", 220)
+    print("\n== Options with real prints, 2026-09-14 -> 2026-12-14, 2 contracts ==")
+    print(pd.DataFrame(rows).to_string(index=False))
+    print("\n== Stock move only, 2024-01-02 -> 2026-12-14 (R = move / ATR14 of that candle size) ==")
+    print(pd.DataFrame(big).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

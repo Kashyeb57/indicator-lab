@@ -4,6 +4,22 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-15 early CT - Claude Code (Joyeb's PSAR+EMA+MACD Trend indicator as an options rule)
+Joyeb sent screenshots of his TradingView "PSAR+EMA+MACD Trend" settings and asked to test it.
+`research/psar_macd_trend.py` uses the site port (tvStudies.mjs psarTrend + 1m strict exit filter, his settings);
+parity check: Python and the JS port give the same 225 marks on MU 3m Sep-Dec 2026. Bot's options window and contract
+rule, 2 contracts, real prints. Exits fixed before the run: A the indicator's own Exit mark | opposite entry | cutoff;
+B A + bot 1 ATR close stop + 30 min; C any SAR flip. Results in research/psar_macd_trend.txt.
+- Options Sep 14-Dec 14, market fills: 3m A -$6,247 (SPY +$2,807, MU -$9,054); 3m B -$7,165; 3m C +$474;
+  5m A +$4,478 (SPY +$6,825, MU -$2,348); 5m B +$14,467 (MU +$11,982); 5m C +$6,688.
+- Stock R 2024-2026 (move / ATR14 of that candle): 3m A SPY +0.193 (yrs +.277 +.270 +.020), MU +0.096
+  (+.126 +.106 +.046); 5m A SPY +0.285 (+.264 +.093 +.512), MU +0.093 (-.086 +.177 +.216). B and C weak or negative
+  (5m B MU -0.064, so its +$12k MU options result is the period, not the rule).
+- Read: the indicator's own exits (A) are the first rule in these tests with positive 3-year R for both symbols;
+  SPY options also made money on 3m and 5m; MU options lost on A again. Losses in A come from the opposite-entry
+  exit (3m -$21,414) and A has no stop. A holds longer (median 66 / 120 min), so its R is not comparable in size to
+  the SATS bot's. ~20 versions tested across sessions; 2024+ partly seen. Candidate only. No bot change.
+
 ## 2026-12-14 evening CT - Claude Code (paper bot options: three ideas tested separately)
 Joyeb asked after the Dec 14 options day (13 trades, +$612; calls on a down day and the 11:00-12:30 CT chop lost).
 `research/bot_filters.py` copies paperbot's options rule (signal, 09:35-15:20 NY window, one trade per symbol,

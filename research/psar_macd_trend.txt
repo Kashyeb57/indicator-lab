@@ -1,0 +1,78 @@
+3m A own exits unpriced: 2
+  exits ($, market): {'cutoff': {'count': 39, 'sum': 13599.0}, 'exit mark': {'count': 69, 'sum': 1568.0}, 'opposite': {'count': 44, 'sum': -21414.0}}
+  calls/puts ($, market): {'call': {'count': 74, 'sum': -5090.0}, 'put': {'count': 78, 'sum': -1157.0}}
+  hold minutes (median): 66.0
+3m B own exits + bot stop/30m unpriced: 0
+  exits ($, market): {'cutoff': {'count': 7, 'sum': -229.0}, 'exit mark': {'count': 6, 'sum': -965.0}, 'stop': {'count': 82, 'sum': -29160.0}, 'time': {'count': 76, 'sum': 23189.0}}
+  calls/puts ($, market): {'call': {'count': 83, 'sum': -2859.0}, 'put': {'count': 88, 'sum': -4306.0}}
+  hold minutes (median): 24.0
+3m C any SAR flip unpriced: 1
+  exits ($, market): {'cutoff': {'count': 12, 'sum': -473.0}, 'sar flip': {'count': 150, 'sum': 947.0}}
+  calls/puts ($, market): {'call': {'count': 78, 'sum': 726.0}, 'put': {'count': 84, 'sum': -252.0}}
+  hold minutes (median): 27.0
+5m A own exits unpriced: 2
+  exits ($, market): {'cutoff': {'count': 37, 'sum': 16295.0}, 'exit mark': {'count': 42, 'sum': 8659.0}, 'opposite': {'count': 26, 'sum': -20476.0}}
+  calls/puts ($, market): {'call': {'count': 47, 'sum': 2480.0}, 'put': {'count': 58, 'sum': 1997.0}}
+  hold minutes (median): 120.0
+5m B own exits + bot stop/30m unpriced: 0
+  exits ($, market): {'cutoff': {'count': 4, 'sum': 281.0}, 'exit mark': {'count': 1, 'sum': -43.0}, 'stop': {'count': 37, 'sum': -15216.0}, 'time': {'count': 75, 'sum': 29445.0}}
+  calls/puts ($, market): {'call': {'count': 53, 'sum': 15438.0}, 'put': {'count': 64, 'sum': -971.0}}
+  hold minutes (median): 30.0
+5m C any SAR flip unpriced: 2
+  exits ($, market): {'cutoff': {'count': 8, 'sum': 1199.0}, 'sar flip': {'count': 105, 'sum': 5490.0}}
+  calls/puts ($, market): {'call': {'count': 50, 'sum': 4135.0}, 'put': {'count': 63, 'sum': 2553.0}}
+  hold minutes (median): 60.0
+
+== Options with real prints, 2026-09-14 -> 2026-12-14, 2 contracts ==
+                         test  fills  sym  trades win% total $ avg $   PF green days worst day
+               3m A own exits market  SPY      91  29%  +2,807   +31 1.32      19/43    -2,069
+               3m A own exits market   MU      61  25%  -9,054  -148 0.71      12/34    -3,552
+               3m A own exits market both     152  27%  -6,247   -41 0.84      19/48    -3,850
+               3m A own exits    mid  SPY      91  30%  +3,408   +37 1.41      19/43    -2,036
+               3m A own exits    mid   MU      61  28%  -4,396   -72 0.84      13/34    -3,310
+               3m A own exits    mid both     152  29%    -988    -6 0.97      19/48    -3,556
+3m B own exits + bot stop/30m market  SPY      98  28%  +1,121   +11 1.20      18/43      -845
+3m B own exits + bot stop/30m market   MU      73  27%  -8,286  -114 0.72      12/36    -2,730
+3m B own exits + bot stop/30m market both     171  27%  -7,165   -42 0.79      17/48    -2,849
+3m B own exits + bot stop/30m    mid  SPY      98  31%  +1,768   +18 1.34      19/43      -812
+3m B own exits + bot stop/30m    mid   MU      73  32%  -2,540   -35 0.90      13/36    -2,476
+3m B own exits + bot stop/30m    mid both     171  31%    -772    -5 0.97      20/48    -2,568
+            3m C any SAR flip market  SPY      94  32%  +2,382   +25 1.40      21/43    -1,307
+            3m C any SAR flip market   MU      68  29%  -1,907   -28 0.92      15/35    -2,771
+            3m C any SAR flip market both     162  31%    +474    +3 1.02      17/48    -3,189
+            3m C any SAR flip    mid  SPY      94  34%  +3,002   +32 1.54      21/43    -1,274
+            3m C any SAR flip    mid   MU      68  34%  +3,688   +54 1.18      17/35    -2,496
+            3m C any SAR flip    mid both     162  34%  +6,690   +41 1.25      19/48    -2,888
+               5m A own exits market  SPY      61  41%  +6,825  +112 2.06      21/40      -580
+               5m A own exits market   MU      44  32%  -2,348   -53 0.92      13/31    -4,538
+               5m A own exits market both     105  37%  +4,478   +43 1.13      24/48    -4,901
+               5m A own exits    mid  SPY      61  43%  +7,228  +118 2.17      21/40      -560
+               5m A own exits    mid   MU      44  39%  +1,370   +31 1.05      14/31    -4,296
+               5m A own exits    mid both     105  41%  +8,598   +82 1.27      24/48    -4,646
+5m B own exits + bot stop/30m market  SPY      65  43%  +2,485   +38 1.70      20/40      -386
+5m B own exits + bot stop/30m market   MU      52  50% +11,982  +230 1.79      16/33    -2,101
+5m B own exits + bot stop/30m market both     117  46% +14,467  +124 1.77      24/48    -2,109
+5m B own exits + bot stop/30m    mid  SPY      65  46%  +2,914   +45 1.88      22/40      -366
+5m B own exits + bot stop/30m    mid   MU      52  54% +16,322  +314 2.24      18/33    -1,822
+5m B own exits + bot stop/30m    mid both     117  50% +19,236  +164 2.17      26/48    -1,816
+            5m C any SAR flip market  SPY      65  42%  +3,471   +53 1.76      20/40      -460
+            5m C any SAR flip market   MU      48  33%  +3,217   +67 1.13      12/31    -3,086
+            5m C any SAR flip market both     113  38%  +6,688   +59 1.23      23/48    -3,284
+            5m C any SAR flip    mid  SPY      65  42%  +3,900   +60 1.90      20/40      -440
+            5m C any SAR flip    mid   MU      48  35%  +7,176  +150 1.33      13/31    -2,822
+            5m C any SAR flip    mid both     113  39% +11,076   +98 1.43      23/48    -3,006
+
+== Stock move only, 2024-01-02 -> 2026-12-14 (R = move / ATR14 of that candle size) ==
+                         test sym  trades win%  avg R     avg R 2024/25/26
+               3m A own exits SPY     949  43% +0.193 +0.277 +0.270 +0.020
+               3m A own exits  MU     739  44% +0.096 +0.126 +0.106 +0.046
+3m B own exits + bot stop/30m SPY    1066  43% +0.079 +0.072 +0.200 -0.036
+3m B own exits + bot stop/30m  MU     863  40% -0.046 +0.001 -0.130 -0.000
+            3m C any SAR flip SPY    1047  42% +0.066 +0.143 +0.056 -0.012
+            3m C any SAR flip  MU     826  43% -0.035 +0.018 -0.159 +0.052
+               5m A own exits SPY     622  48% +0.285 +0.264 +0.093 +0.512
+               5m A own exits  MU     555  45% +0.093 -0.086 +0.177 +0.216
+5m B own exits + bot stop/30m SPY     690  47% +0.017 +0.151 -0.144 +0.052
+5m B own exits + bot stop/30m  MU     617  43% -0.064 -0.160 -0.124 +0.111
+            5m C any SAR flip SPY     673  45% +0.059 +0.233 -0.161 +0.120
+            5m C any SAR flip  MU     598  41% -0.029 -0.038 -0.125 +0.083
