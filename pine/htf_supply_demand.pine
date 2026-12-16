@@ -1,0 +1,126 @@
+//@version=6
+// Higher-timeframe supply and demand zones [Joyeb]
+// Finds zones on 15m, 1h, 4h and daily candles (each switchable) and draws them on any lower chart, live.
+// Zone rule, on the higher-timeframe candles:
+//   base    = 1 to 3 small candles in a row (body at most half the candle's range)
+//   impulse = the next candle: range at least 1.5 x ATR(14) of that timeframe, body at least half its range,
+//             closing beyond the base (above its highs = demand, below its lows = supply)
+//   demand zone: top = highest body top of the base, bottom = lowest low of the base
+//   supply zone: bottom = lowest body bottom of the base, top = highest high of the base
+// A zone extends right until a candle of ITS timeframe closes through it (a wick does not count); then it is
+// removed. Only closed higher-timeframe candles are used, so zones never repaint.
+// Limit: zones come only from the history the chart has loaded (a 1m chart sees weeks, not years, of daily candles).
+indicator("HTF Supply & Demand [Joyeb]", shorttitle = "HTF S/D", overlay = true, max_boxes_count = 500)
+
+grpTf = "Timeframes (used only when higher than the chart)"
+on1 = input.bool(true, "", inline = "1", group = grpTf)
+tf1 = input.timeframe("15", "", inline = "1", group = grpTf)
+on2 = input.bool(true, "", inline = "2", group = grpTf)
+tf2 = input.timeframe("60", "", inline = "2", group = grpTf)
+on3 = input.bool(true, "", inline = "3", group = grpTf)
+tf3 = input.timeframe("240", "", inline = "3", group = grpTf)
+on4 = input.bool(true, "", inline = "4", group = grpTf)
+tf4 = input.timeframe("D", "", inline = "4", group = grpTf)
+
+grpRule = "Zone rule"
+impK = input.float(1.5, "Impulse range >= ATR(14) x", minval = 0.5, step = 0.1, group = grpRule)
+bodyMax = input.float(0.5, "Base candle body <= range x", minval = 0.1, maxval = 1, step = 0.05, group = grpRule)
+maxBase = input.int(3, "Base candles, at most", minval = 1, maxval = 6, group = grpRule)
+
+grpShow = "Display"
+keep = input.int(3, "Zones kept per timeframe and side", minval = 1, maxval = 20, group = grpShow)
+cDem = input.color(#25c2a0, "Demand", group = grpShow)
+cSup = input.color(#ef5350, "Supply", group = grpShow)
+
+type Zone
+    box b
+    int dir
+    float top
+    float bot
+
+// Runs on the higher-timeframe candles. Returns the PREVIOUS (closed) candle's result: with lookahead_on this
+// never repaints. dir: 1 demand, -1 supply, 0 none.
+f_zone(float k, float bMax, int nMax) =>
+    float a = ta.atr(14)
+    float rng = high - low
+    bool impulse = rng >= k * a and math.abs(close - open) >= 0.5 * rng
+    int n = 0
+    float hi = na
+    float lo = na
+    float bodyHi = na
+    float bodyLo = na
+    for i = 1 to nMax
+        float r = high[i] - low[i]
+        if na(r) or r <= 0 or math.abs(close[i] - open[i]) > bMax * r
+            break
+        n := i
+        hi := na(hi) ? high[i] : math.max(hi, high[i])
+        lo := na(lo) ? low[i] : math.min(lo, low[i])
+        bodyHi := na(bodyHi) ? math.max(open[i], close[i]) : math.max(bodyHi, open[i], close[i])
+        bodyLo := na(bodyLo) ? math.min(open[i], close[i]) : math.min(bodyLo, open[i], close[i])
+    int dir = 0
+    float top = na
+    float bot = na
+    if impulse and n > 0
+        if close > open and close > hi
+            dir := 1
+            top := bodyHi
+            bot := lo
+        else if close < open and close < lo
+            dir := -1
+            top := hi
+            bot := bodyLo
+    int t0 = n > 0 ? time[n] : time
+    [dir[1], top[1], bot[1], t0[1], close[1], time[1]]
+
+f_name(string tf) =>
+    int s = timeframe.in_seconds(tf)
+    s == 86400 ? "D" : s > 86400 ? tf : s >= 3600 ? str.tostring(s / 3600, "#") + "H" : str.tostring(s / 60, "#") + "m"
+
+f_fresh(int ht) =>
+    not na(ht) and (na(ht[1]) or ht != ht[1])
+
+// On each newly closed higher-timeframe candle: remove zones it closed through, then add its new zone.
+f_process(array<Zone> zs, bool use, bool fresh, int dir, float top, float bot, int t0, float hc, string name) =>
+    if use and fresh
+        if zs.size() > 0
+            for i = zs.size() - 1 to 0
+                Zone z = zs.get(i)
+                if (z.dir == 1 and hc < z.bot) or (z.dir == -1 and hc > z.top)
+                    z.b.delete()
+                    zs.remove(i)
+        if dir != 0
+            color c = dir == 1 ? cDem : cSup
+            box bx = box.new(t0, top, time, bot, xloc = xloc.bar_time, extend = extend.right, border_color = c,
+                 bgcolor = color.new(c, 85), text = name + (dir == 1 ? " demand" : " supply"), text_color = c,
+                 text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+            zs.push(Zone.new(bx, dir, top, bot))
+            int same = 0
+            int oldest = -1
+            for j = 0 to zs.size() - 1
+                if zs.get(j).dir == dir
+                    same += 1
+                    oldest := oldest < 0 ? j : oldest
+            if same > keep
+                zs.get(oldest).b.delete()
+                zs.remove(oldest)
+
+var array<Zone> z1 = array.new<Zone>()
+var array<Zone> z2 = array.new<Zone>()
+var array<Zone> z3 = array.new<Zone>()
+var array<Zone> z4 = array.new<Zone>()
+
+[d1, t1, b1, s1, c1, h1] = request.security(syminfo.tickerid, tf1, f_zone(impK, bodyMax, maxBase), lookahead = barmerge.lookahead_on)
+[d2, t2, b2, s2, c2, h2] = request.security(syminfo.tickerid, tf2, f_zone(impK, bodyMax, maxBase), lookahead = barmerge.lookahead_on)
+[d3, t3, b3, s3, c3, h3] = request.security(syminfo.tickerid, tf3, f_zone(impK, bodyMax, maxBase), lookahead = barmerge.lookahead_on)
+[d4, t4, b4, s4, c4, h4] = request.security(syminfo.tickerid, tf4, f_zone(impK, bodyMax, maxBase), lookahead = barmerge.lookahead_on)
+
+int chartS = timeframe.in_seconds()
+bool fr1 = f_fresh(h1)
+bool fr2 = f_fresh(h2)
+bool fr3 = f_fresh(h3)
+bool fr4 = f_fresh(h4)
+f_process(z1, on1 and timeframe.in_seconds(tf1) > chartS, fr1, d1, t1, b1, s1, c1, f_name(tf1))
+f_process(z2, on2 and timeframe.in_seconds(tf2) > chartS, fr2, d2, t2, b2, s2, c2, f_name(tf2))
+f_process(z3, on3 and timeframe.in_seconds(tf3) > chartS, fr3, d3, t3, b3, s3, c3, f_name(tf3))
+f_process(z4, on4 and timeframe.in_seconds(tf4) > chartS, fr4, d4, t4, b4, s4, c4, f_name(tf4))
