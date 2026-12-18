@@ -1,32 +1,50 @@
 SPY: 5m kept signals 2881, two-colour 1391 (vol above avg 792, below 599)
   today: 3m signal: 3554 option trades priced, api calls 8
-  5m two-colour, all: 1016 option trades priced, api calls 62
-  5m two-colour, vol above avg: 504 option trades priced, api calls 62
-  5m two-colour, vol below avg: 512 option trades priced, api calls 62
+  5m two-colour, 3m exits: 1016 option trades priced, api calls 8
+  5m two-colour vol above avg, 3m exits: 504 option trades priced, api calls 8
+  5m two-colour vol below avg, 3m exits: 512 option trades priced, api calls 8
+  5m two-colour, 5m exits: 1017 option trades priced, api calls 8
+  5m two-colour vol above avg, 5m exits: 503 option trades priced, api calls 8
+  5m two-colour vol below avg, 5m exits: 514 option trades priced, api calls 8
 MU: 5m kept signals 2867, two-colour 1393 (vol above avg 743, below 650)
-  today: 3m signal: 3231 option trades priced, api calls 71
-  5m two-colour, all: 945 option trades priced, api calls 186
-  5m two-colour, vol above avg: 452 option trades priced, api calls 187
-  5m two-colour, vol below avg: 494 option trades priced, api calls 188
+  today: 3m signal: 3231 option trades priced, api calls 17
+  5m two-colour, 3m exits: 945 option trades priced, api calls 19
+  5m two-colour vol above avg, 3m exits: 452 option trades priced, api calls 20
+  5m two-colour vol below avg, 3m exits: 494 option trades priced, api calls 21
+  5m two-colour, 5m exits: 950 option trades priced, api calls 23
+  5m two-colour vol above avg, 5m exits: 453 option trades priced, api calls 24
+  5m two-colour vol below avg, 5m exits: 497 option trades priced, api calls 25
 
 == Options, 1 contract, take profit $150 SPY / $300 MU, real prints 2024-02-01 -> 2026-12-15 (market = modelled half spread each side) ==
-                        test sym  trades win% total $ avg $   PF green days worst day  mid $  TP hits  unpriced   market $ 2024/25/26
-            today: 3m signal SPY    3554  32%  -8,626    -2 0.87    264/717      -497 +3,102      149        14    -3,826 -336 -4,464
-          5m two-colour, all SPY    1016  30%  -4,648    -5 0.78    177/564      -223 -1,295       40         4  -1,511 -1,999 -1,138
-5m two-colour, vol above avg SPY     504  29%  -2,574    -5 0.77    102/367      -237   -911       23         3      -1,033 -782 -759
-5m two-colour, vol below avg SPY     512  32%  -2,074    -4 0.80    120/360      -531   -384       17         1      -478 -1,217 -379
-            today: 3m signal  MU    3231  30% -75,204   -23 0.55    222/709    -2,331 -6,517      192       294 -6,801 -7,549 -60,855
-          5m two-colour, all  MU     945  31% -30,080   -32 0.50    175/549    -2,766 -9,638       64        84 -2,234 -3,045 -24,801
-5m two-colour, vol above avg  MU     452  33% -15,397   -34 0.55    116/360    -1,642 -4,873       40        25 -1,117 -1,551 -12,729
-5m two-colour, vol below avg  MU     494  30% -14,694   -30 0.44    111/356    -1,861 -4,771       24        59 -1,128 -1,494 -12,072
+                                 test sym  trades win% total $ avg $   PF green days worst day   mid $                                                   exits  TP hits  unpriced   market $ 2024/25/26
+                     today: 3m signal SPY    3554  32%  -8,626    -2 0.87    264/717      -497  +3,102 flip:1226 stop:1101 time:879 cutoff:199 take profit:149      149        14    -3,826 -336 -4,464
+              5m two-colour, 3m exits SPY    1016  30%  -4,648    -5 0.78    177/564      -223  -1,295     flip:395 stop:297 time:242 cutoff:42 take profit:40       40         4  -1,511 -1,999 -1,138
+5m two-colour vol above avg, 3m exits SPY     504  29%  -2,574    -5 0.77    102/367      -237    -911     flip:202 stop:153 time:101 cutoff:25 take profit:23       23         3      -1,033 -782 -759
+5m two-colour vol below avg, 3m exits SPY     512  32%  -2,074    -4 0.80    120/360      -531    -384     flip:193 stop:144 time:141 cutoff:17 take profit:17       17         1      -478 -1,217 -379
+              5m two-colour, 5m exits SPY    1017  34%  -6,877    -7 0.73    189/564      -448  -3,521     time:467 stop:273 flip:176 cutoff:59 take profit:42       42         5  -2,249 -3,081 -1,547
+5m two-colour vol above avg, 5m exits SPY     503  31%  -3,215    -6 0.75    109/366      -231  -1,555      time:201 stop:149 flip:90 cutoff:38 take profit:25       25         4      -1,280 -997 -938
+5m two-colour vol below avg, 5m exits SPY     514  36%  -3,662    -7 0.71    133/360      -816  -1,966      time:266 stop:124 flip:86 cutoff:21 take profit:17       17         1      -969 -2,084 -609
+                     today: 3m signal  MU    3231  30% -75,204   -23 0.55    222/709    -2,331  -6,517  flip:1133 stop:920 time:810 take profit:192 cutoff:176      192       294 -6,801 -7,549 -60,855
+              5m two-colour, 3m exits  MU     945  31% -30,080   -32 0.50    175/549    -2,766  -9,638     flip:360 stop:260 time:207 take profit:64 cutoff:54       64        84 -2,234 -3,045 -24,801
+5m two-colour vol above avg, 3m exits  MU     452  33% -15,397   -34 0.55    116/360    -1,642  -4,873      stop:159 flip:140 time:78 take profit:40 cutoff:35       40        25 -1,117 -1,551 -12,729
+5m two-colour vol below avg, 3m exits  MU     494  30% -14,694   -30 0.44    111/356    -1,861  -4,771     flip:220 time:129 stop:102 take profit:24 cutoff:19       24        59 -1,128 -1,494 -12,072
+              5m two-colour, 5m exits  MU     950  35% -32,988   -35 0.51    191/555    -3,652 -12,576     time:431 stop:234 flip:135 cutoff:77 take profit:73       73        81 -2,229 -3,852 -26,907
+5m two-colour vol above avg, 5m exits  MU     453  35% -17,080   -38 0.56    127/360    -1,489  -6,556      time:158 stop:145 flip:53 cutoff:50 take profit:47       47        24 -1,294 -2,126 -13,661
+5m two-colour vol below avg, 5m exits  MU     497  35% -15,908   -32 0.45    125/358    -2,221  -6,020       time:273 stop:89 flip:82 cutoff:27 take profit:26       26        57   -935 -1,726 -13,246
 
 == Stock sleeve, 1 share, same entries (from 8:30 CT, cutoff 2:55 CT) ==
-                        test sym  trades win% $ (1 share)
-            today: 3m signal SPY    4218  40%         +83
-          5m two-colour, all SPY    1150  37%          +9
-5m two-colour, vol above avg SPY     622  36%          +9
-5m two-colour, vol below avg SPY     528  40%          -1
-            today: 3m signal  MU    4170  42%        +186
-          5m two-colour, all  MU    1156  39%        -145
-5m two-colour, vol above avg  MU     590  39%         -67
-5m two-colour, vol below avg  MU     567  40%         -77
+                                 test sym  trades win% $ (1 share)
+                     today: 3m signal SPY    4218  40%         +83
+              5m two-colour, 3m exits SPY    1150  37%          +9
+5m two-colour vol above avg, 3m exits SPY     622  36%          +9
+5m two-colour vol below avg, 3m exits SPY     528  40%          -1
+              5m two-colour, 5m exits SPY    1152  43%         -39
+5m two-colour vol above avg, 5m exits SPY     622  41%          -4
+5m two-colour vol below avg, 5m exits SPY     530  45%         -36
+                     today: 3m signal  MU    4170  42%        +186
+              5m two-colour, 3m exits  MU    1156  39%        -145
+5m two-colour vol above avg, 3m exits  MU     590  39%         -67
+5m two-colour vol below avg, 3m exits  MU     567  40%         -77
+              5m two-colour, 5m exits  MU    1159  45%        -228
+5m two-colour vol above avg, 5m exits  MU     591  41%        -127
+5m two-colour vol below avg, 5m exits  MU     568  48%        -101

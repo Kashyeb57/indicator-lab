@@ -10,6 +10,8 @@ Everything else stays as paperbot/bot.py has it. Fixed before the run:
           print (the bot reads the position each minute), sold at the next minute's open.
   size    1 contract (SPY same-day, MU nearest expiry, strike nearest the price) / 1 share.
   compare today's bot: 3m signal, options from 9:35 NY (8:35 CT), same exits and take profit.
+  5m exits (Joyeb 2026-12-18, second run): the same entries, but the stop is 1 ATR of the 5m signal candle checked on
+          completed 5m closes and the SATS-against exit uses the 5m trend; 30 min, cutoffs and take profit unchanged.
 Real Alpaca option prints 2024-02-01 -> 2026-12-15. market = the lab's half-spread model each side, mid = print to print.
 Usage: python research/bot_5m_twin.py  -> research/bot_5m_twin.txt
 """
@@ -36,9 +38,8 @@ TP = {"SPY": 150, "MU": 300}
 ONE = pd.Timedelta(minutes=1)
 
 
-def five_min_signals(d):
+def five_min_signals(ctx):
     """(signal close time, side, volume above its 20-candle mean) of every 5m two-colour triangle."""
-    ctx = TfCtx(d, 5)
     b = ctx.b
     o_ = np.asarray(F.osc(b["close"], "us", 12, 26), float)
     sl = np.diff(o_, prepend=o_[0])
@@ -53,10 +54,10 @@ def five_min_signals(d):
     return out, len(ctx.scalp_signals(0, 24 * 60))
 
 
-def simulate(sym, d, c3, signals, start, cut):
-    """The bot's trades for these signals: one at a time, exits on 3m candles as in paperbot/bot.py."""
-    b, trend, A3, C3 = c3.b, c3.raw_trend, c3.A3, c3.C3
-    close3 = b.index + pd.Timedelta(minutes=3)
+def simulate(sym, d, c3, signals, start, cut, tf=3):
+    """The bot's trades for these signals: one at a time, exits on c3's candles (3m in paperbot/bot.py)."""
+    b, trend, A3, C3 = c3.b, c3.raw_trend, c3.A3, c3.b["close"].to_numpy(float)
+    close3 = b.index + pd.Timedelta(minutes=tf)
     t = d.index.hour * 60 + d.index.minute
     d = d[(d.index >= LO) & (t >= 570) & (t < 960)]
     O1, C1 = d["open"], d["close"]
@@ -64,7 +65,7 @@ def simulate(sym, d, c3, signals, start, cut):
     for E, s, hv in signals:
         if E < LO or not (start <= E.hour * 60 + E.minute < cut) or E < busy or E not in O1.index:
             continue
-        k = close3.searchsorted(E, side="right") - 1                 # last 3m candle closed by the entry
+        k = close3.searchsorted(E, side="right") - 1                 # last exit-size candle closed by the entry
         if k < 0 or not (A3[k] > 0):
             continue
         px = float(C1.iloc[C1.index.searchsorted(E) - 1])            # the bot's "near" price: last 1m close
@@ -72,7 +73,7 @@ def simulate(sym, d, c3, signals, start, cut):
         end = day + pd.Timedelta(minutes=cut)
         due = min(E + HOLD, end)
         ex, why = due, "time" if due < end else "cutoff"
-        q = b.index.searchsorted(E)                                  # 3m candles starting at/after the signal end
+        q = b.index.searchsorted(E)                                  # candles starting at/after the signal end
         while q < len(b) and b.index[q].normalize() == day:
             T = close3[q]
             if T >= due:
@@ -116,30 +117,31 @@ def price(client, tr, cache):
 
 def main():
     client, cache, rows, stock = OR.Client(), {}, [], []
-    runs = [("today: 3m signal", "3m", None, 9 * 60 + 35),
-            ("5m two-colour, all", "5m", None, 570),
-            ("5m two-colour, vol above avg", "5m", True, 570),
-            ("5m two-colour, vol below avg", "5m", False, 570)]
+    runs = [("today: 3m signal", "3m", None, 9 * 60 + 35, 3)] + [
+        (f"5m two-colour{v}, {x}m exits", "5m", hv, 570, x) for x in (3, 5)
+        for v, hv in (("", None), (" vol above avg", True), (" vol below avg", False))]
     for sym in ("SPY", "MU"):
         d = load(sym, "2023-11-01")
-        c3 = _Ctx(sym, d, LO)
-        five, n5 = five_min_signals(d)
+        c3, c5 = _Ctx(sym, d, LO), TfCtx(d, 5)
+        five, n5 = five_min_signals(c5)
         assert sum(x[2] for x in five) + sum(not x[2] for x in five) == len(five) <= n5
         print(f"{sym}: 5m kept signals {n5}, two-colour {len(five)} "
               f"(vol above avg {sum(x[2] for x in five)}, below {sum(not x[2] for x in five)})", flush=True)
         sig = {"3m": [(c3.b.index[j] + pd.Timedelta(minutes=3), s, None) for j, s in c3.scalp_signals(0, 24 * 60)],
                "5m": five}
-        for name, src, hv, start in runs:
+        for name, src, hv, start, xtf in runs:
             chosen = [x for x in sig[src] if hv is None or x[2] == hv]
-            tr = simulate(sym, d, c3, chosen, start, CUT["options"])
+            cx = c3 if xtf == 3 else c5
+            tr = simulate(sym, d, cx, chosen, start, CUT["options"], xtf)
             pr = [price(client, r, cache) for r in tr.to_dict("records")]
             ok = [p is not None for p in pr]
             tr = tr[ok].assign(**{k: [p[k] for p in pr if p] for k in ("mid", "market", "opt_why")})
             yr = tr.groupby(tr.day.dt.year)["market"].sum()
             rows.append({"test": name, "sym": sym, **summary(tr, "market"), "mid $": f"{tr['mid'].sum():+,.0f}",
+                         "exits": " ".join(f"{k}:{v}" for k, v in tr.opt_why.value_counts().items()),
                          "TP hits": int((tr.opt_why == "take profit").sum()), "unpriced": len(ok) - sum(ok),
                          "market $ 2024/25/26": " ".join(f"{yr.get(y, 0):+,.0f}" for y in (2024, 2025, 2026))})
-            st = simulate(sym, d, c3, chosen, 570, CUT["stock"])
+            st = simulate(sym, d, cx, chosen, 570, CUT["stock"], xtf)
             pnl = st.side * (st.exit - st.entry)
             stock.append({"test": name, "sym": sym, "trades": len(st), "win%": f"{100 * (pnl > 0).mean():.0f}%",
                           "$ (1 share)": f"{pnl.sum():+,.0f}"})

@@ -11,6 +11,9 @@ signal-candle volume vs its 20-candle mean. Real prints 2024-02 -> 2026-12-15, m
 trades, -$2 avg, PF 0.87) vs 5m two-colour -$4,648 (1,016, -$5, PF 0.78); above-avg vol -$5/trade, below -$4. MU today
 -$75,204 (-$23 avg, PF 0.55) vs 5m two-colour -$30,080 (-$32, PF 0.50); above -$34, below -$30. Fewer trades, worse per
 trade, worse even at mid (SPY +$3,102 -> -$1,295). No year positive. Volume split: no real difference. Not adopted.
+2026-12-18 same entries with 5m exits (1 ATR of the 5m candle on 5m closes, 5m SATS against; 30 min, cutoffs, TP
+unchanged): worse again. SPY -$6,877 (1,017 trades, -$7 avg, PF 0.73, mid -$3,521); MU -$32,988 (-$35, PF 0.51). Win rate
+up to 34-35% but most trades now end at the 30-min cap; volume split still no difference. Stock 1 share also worse.
 
 ## 2026-12-15 afternoon CT - Claude Code (SATS-SS INDICATOR's own trades on options, not the bot's rule)
 Joyeb: test SATS-SS itself, not the bot's buy/sell. `research/sats_ss_indicator.py` trades sats_ehlers_b1's own
