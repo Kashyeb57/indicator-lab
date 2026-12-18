@@ -4,6 +4,14 @@ Newest entry on top. Every assistant adds an entry before stopping.
 
 ---
 
+## 2026-12-17 Paper bot entry on the 5m two-colour triangle (research/bot_5m_twin.py)
+Joyeb: enter only on the 5m two-colour SATS-SS triangle (SuperSmoother + Ultimate Smoother both kept), options from
+8:30 CT, everything else unchanged (3m exits, 30 min, cutoffs, take profit $150 SPY / $300 MU), 1 contract; split by
+signal-candle volume vs its 20-candle mean. Real prints 2024-02 -> 2026-12-15, market fills: SPY today -$8,626 (3,554
+trades, -$2 avg, PF 0.87) vs 5m two-colour -$4,648 (1,016, -$5, PF 0.78); above-avg vol -$5/trade, below -$4. MU today
+-$75,204 (-$23 avg, PF 0.55) vs 5m two-colour -$30,080 (-$32, PF 0.50); above -$34, below -$30. Fewer trades, worse per
+trade, worse even at mid (SPY +$3,102 -> -$1,295). No year positive. Volume split: no real difference. Not adopted.
+
 ## 2026-12-15 afternoon CT - Claude Code (SATS-SS INDICATOR's own trades on options, not the bot's rule)
 Joyeb: test SATS-SS itself, not the bot's buy/sell. `research/sats_ss_indicator.py` trades sats_ehlers_b1's own
 signals (his TradingView SATS-SS was ported from it): BUY / BUY day -> 2 ATM calls, SELL / SELL day -> 2 ATM puts,
