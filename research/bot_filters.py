@@ -32,7 +32,7 @@ import pandas as pd
 
 from lab import optreal as OR
 from lab import filters as F
-from lab.forward import _Ctx, half_spread
+from lab.forward import TfCtx, _Ctx, half_spread          # TfCtx moved to lab (shared with paperbot)
 from lab.indicators import sats
 from lab.odte import atr, resample
 
@@ -57,27 +57,6 @@ def load(sym, lo):
         parts.append(d[d.index >= pd.Timestamp(lo) - pd.Timedelta(days=60)])
     d = pd.concat(parts)
     return d[~d.index.duplicated(keep="last")].sort_index()[["open", "high", "low", "close", "volume"]]
-
-
-class TfCtx:
-    """The chart rule's signal on other candle sizes (Joyeb 2026-12-15: 5-minute). Same steps as lab.forward._Ctx:
-    SATS flip kept by a SuperSmoother 12/26 turn on the flip bar or 1 before, ATR of the same candles."""
-    scalp_signals = _Ctx.scalp_signals
-
-    def __init__(self, d, tf):
-        t = d.index.hour * 60 + d.index.minute
-        self.b = b = resample(d[(t >= 570) & (t < 960)], tf)
-        r = sats._run(b, tf_minutes=tf)
-        self.raw_trend = r["trend"].to_numpy()
-        flip = ((r["trend"] != r["trend"].shift(1)) & r["warm"]).to_numpy().copy()
-        flip[:300] = False
-        self.flip = flip
-        self.A3 = atr(b).to_numpy()
-        o_ = np.asarray(F.osc(b["close"], "ss", 12, 26), float)
-        sl = np.diff(o_, prepend=o_[0])
-        self.turn_up = (sl > 0) & (np.roll(sl, 1) <= 0)
-        self.turn_dn = (sl < 0) & (np.roll(sl, 1) >= 0)
-        self.m3 = np.asarray(b.index.hour * 60 + b.index.minute)
 
 
 def simulate(sym, d, lo, variant, tf=3):

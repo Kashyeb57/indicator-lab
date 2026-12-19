@@ -212,6 +212,41 @@ class _Ctx:
         return out
 
 
+class TfCtx:
+    """The chart rule's signal on other candle sizes (Joyeb 2026-12-15: 5-minute). Same steps as _Ctx:
+    SATS flip kept by a SuperSmoother 12/26 turn on the flip bar or 1 before, ATR of the same candles.
+    Moved here from research/bot_filters.py so the paper bot and the research share it."""
+    scalp_signals = _Ctx.scalp_signals
+
+    def __init__(self, d, tf):
+        t = d.index.hour * 60 + d.index.minute
+        self.b = b = resample(d[(t >= 570) & (t < 960)], tf)
+        r = sats._run(b, tf_minutes=tf)
+        self.raw_trend = r["trend"].to_numpy()
+        flip = ((r["trend"] != r["trend"].shift(1)) & r["warm"]).to_numpy().copy()
+        flip[:300] = False
+        self.flip = flip
+        self.A3 = atr(b).to_numpy()
+        o_ = np.asarray(F.osc(b["close"], "ss", 12, 26), float)
+        sl = np.diff(o_, prepend=o_[0])
+        self.turn_up = (sl > 0) & (np.roll(sl, 1) <= 0)
+        self.turn_dn = (sl < 0) & (np.roll(sl, 1) >= 0)
+        self.m3 = np.asarray(b.index.hour * 60 + b.index.minute)
+
+    def twin_signals(self):
+        """(bar index, side) of the chart's two-colour triangles (sats-brain overlay 'both', Joyeb 2026-12-17): a
+        scalp signal whose Ultimate Smoother 12/26 also turned the same way on the bar or 1 before."""
+        o_ = np.asarray(F.osc(self.b["close"], "us", 12, 26), float)
+        sl = np.diff(o_, prepend=o_[0])
+        up, dn = (sl > 0) & (np.roll(sl, 1) <= 0), (sl < 0) & (np.roll(sl, 1) >= 0)
+        out = []
+        for j, s in self.scalp_signals(0, 24 * 60):
+            u = up if s > 0 else dn
+            if u[j] or (j >= 1 and u[j - 1]):
+                out.append((j, s))
+        return out
+
+
 def run_symbol(sym: str, d_all: pd.DataFrame, lo, arms=ARMS, iv_from_lo: bool = False) -> pd.DataFrame:
     """All trades of the chosen arms for one symbol.
     d_all = 1-min bars (New York time, naive index) INCLUDING warm-up history before `lo`;

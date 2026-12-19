@@ -23,11 +23,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "research"))
-import numpy as np
 import pandas as pd
 
 from bot_filters import TODAY, TfCtx, contract, load, summary
-from lab import filters as F
 from lab import optreal as OR
 from lab.forward import _Ctx, half_spread
 
@@ -41,16 +39,9 @@ ONE = pd.Timedelta(minutes=1)
 def five_min_signals(ctx):
     """(signal close time, side, volume above its 20-candle mean) of every 5m two-colour triangle."""
     b = ctx.b
-    o_ = np.asarray(F.osc(b["close"], "us", 12, 26), float)
-    sl = np.diff(o_, prepend=o_[0])
-    up, dn = (sl > 0) & (np.roll(sl, 1) <= 0), (sl < 0) & (np.roll(sl, 1) >= 0)
     vol = b["volume"].to_numpy(float)
     avg = pd.Series(vol).rolling(20).mean().shift(1).to_numpy()
-    out = []
-    for j, s in ctx.scalp_signals(0, 24 * 60):
-        u = up if s > 0 else dn
-        if (u[j] or (j >= 1 and u[j - 1])) and avg[j] > 0:
-            out.append((b.index[j] + pd.Timedelta(minutes=5), s, bool(vol[j] > avg[j])))
+    out = [(b.index[j] + pd.Timedelta(minutes=5), s, bool(vol[j] > avg[j])) for j, s in ctx.twin_signals() if avg[j] > 0]
     return out, len(ctx.scalp_signals(0, 24 * 60))
 
 
@@ -112,7 +103,9 @@ def price(client, tr, cache):
     p_out, _ = OR.price_at(bars, ex, "o")
     if p_out is None:
         return None
-    return {"mid": 100 * (p_out - p_in), "market": 100 * (max(p_out - half_spread(sym, p_out), 0) - paid), "opt_why": why}
+    return {"mid": 100 * (p_out - p_in), "market": 100 * (max(p_out - half_spread(sym, p_out), 0) - paid), "opt_why": why,
+            "occ": c[0], "exp": c[1], "p_in": p_in, "p_out": p_out, "t_out": ex,
+            "bars": bars}                                            # the day's prints, for bot_5m_twin_page.py
 
 
 def main():

@@ -1,22 +1,23 @@
 """Paper bot: trades the chart rule in an Alpaca PAPER account, one cycle per run (cron, every minute).
 
-The rule is lab/forward.py's scalp arm, unchanged (_Ctx.scalp_signals): a SATS flip on 3m bars kept by a
-SuperSmoother 12/26 turn on the flip bar or 1 before, flip bars 09:42-15:22 New York. Entry at market right
-after the signal bar closes; exit when a 3m candle CLOSES past the 1 ATR stop (a wick through it does not count,
-Joyeb 2026-12-13), when the SATS trend flips against the trade (the chart's grey
-FLAT circle or an opposite triangle), after 30 minutes, or at the day's cutoff. Options also exit at a take profit:
-the position up $150 a contract on SPY, $300 on MU (Joyeb 2026-12-15), checked every run (minute).
-Hours (Joyeb, 2026-12-13), by the signal bar's close: stock 8:30-2:55 CT, options 8:35-2:20 CT; the end of each
-window is also that sleeve's cutoff (all its trades closed by then). Research used 8:42-2:25 CT signal bars.
+Entry (Joyeb 2026-12-19, research/bot_5m_twin.py): the chart's TWO-COLOUR triangle on 5m candles
+(lab.forward.TfCtx.twin_signals): a SATS flip kept by a SuperSmoother 12/26 turn on the flip candle or 1 before
+(the old 3m rule, now on 5m) and an Ultimate Smoother 12/26 turn the same way on that candle or 1 before. Entry at
+market right after the 5m candle closes. Exits stay on 3m candles: a 3m candle CLOSES past the 1 ATR stop (ATR of the
+last 3m candle closed by the signal; a wick through it does not count, Joyeb 2026-12-13), the 3m SATS trend flips
+against the trade (the chart's grey FLAT circle or an opposite triangle), 30 minutes, or the day's cutoff. Options
+also exit at a take profit: the position up $300 a contract (Joyeb 2026-12-15), checked every run (minute).
+Hours, by the signal candle's close: stock and options from 8:30 CT, stock to 2:55 CT, options to 2:20 CT; the end of
+each window is also that sleeve's cutoff (all its trades closed by then).
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
 
 Sleeves, each switched on/off by the owner on the website (all OFF until he switches them on):
   stock    SPY and MU, 1 share a trade, long or short (no stop order at the broker: the bot checks closes)
-  spy_opt  SPY same-day calls (long signal) / puts (short signal)
-  mu_opt   MU calls / puts at the nearest expiry
+  mu_opt   MU calls (long signal) / puts (short signal) at the nearest expiry
+  (SPY options removed, Joyeb 2026-12-19)
   Options: 1 contract a trade at the strike nearest the price (at the money); no loss limits (Joyeb, 2026-12-13,
   size 1 on 2026-12-15). On expiry day Alpaca takes no OPENING orders after 15:15
-  New York (15:30 for SPY) and auto-liquidates from 15:30 / 15:45; closing orders are still accepted. Their stop is
+  New York and auto-liquidates from 15:30; closing orders are still accepted. Their stop is
   on the underlying's 3m close, like stock.
 
 Safety: the only trading URL is Alpaca's PAPER endpoint (no live-money path). Client order ids are unique per
@@ -41,7 +42,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from lab.forward import _Ctx
+from lab.forward import TfCtx, _Ctx
 from lab.optreal import read_env
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,14 +51,14 @@ PAPER = "https://paper-api.alpaca.markets/v2"        # PAPER only: no live-money
 DATA = "https://data.alpaca.markets"
 SITE = "https://joyebkashyeb.com.np/_m"
 SYMBOLS = ("SPY", "MU")
-SLEEVES = {"stock": SYMBOLS, "spy_opt": ("SPY",), "mu_opt": ("MU",)}
+SLEEVES = {"stock": SYMBOLS, "mu_opt": ("MU",)}      # spy_opt removed (Joyeb, 2026-12-19)
 STOCK_QTY = 1                                     # shares a trade (Joyeb, 2026-12-15; was $10,000 worth)
 OPT_QTY = 1                                       # contracts a trade, at the money (Joyeb, 2026-12-15; was 2)
-TAKE_PROFIT = {"spy_opt": 150, "mu_opt": 300}     # $ a contract (Joyeb, 2026-12-15)
+TAKE_PROFIT = {"mu_opt": 300}                     # $ a contract (Joyeb, 2026-12-15)
 HOLD = pd.Timedelta(minutes=30)
 # Signal bar close, minutes after midnight New York: from .. cut; cut also closes the sleeve's trades for the day.
 STOCK_FROM, STOCK_CUT = 9 * 60 + 30, 15 * 60 + 55     # 8:30-2:55 CT
-OPT_FROM, OPT_CUT = 9 * 60 + 35, 15 * 60 + 20         # 8:35-2:20 CT
+OPT_FROM, OPT_CUT = 9 * 60 + 30, 15 * 60 + 20         # 8:30-2:20 CT (from 8:30: Joyeb, 2026-12-19)
 LATE = pd.Timedelta(minutes=2)                    # a signal older than this is skipped (run was late)
 GAMMA_IV = {"SPY": 0.15, "MU": 0.45}              # the site badge's fixed-IV formula
 OCC = re.compile(r"^([A-Z]{1,6})(\d{6})([CP])(\d{8})$")
@@ -164,18 +165,20 @@ def fetch_bars(api, now):
 
 
 def last_signal(sym, d1, now_ny):
-    """(side, atr, bar_end) if the last COMPLETED 3m bar is a chart-rule signal, else None."""
-    cut = now_ny.floor("3min")
+    """(side, atr, bar_end) if the last COMPLETED 5m candle is a two-colour triangle, else None.
+    atr = 1 ATR of the last 3m candle closed by bar_end (the stop is checked on 3m closes)."""
+    cut = now_ny.floor("5min")
     d = d1[d1.index < cut]
     if len(d) < 1000:                                        # SATS needs a few sessions of history
         return None
-    ctx = _Ctx(sym, d, cut.normalize())
-    j = len(ctx.b) - 1
-    if j < 0 or ctx.b.index[j] != cut - pd.Timedelta(minutes=3):
+    c5 = TfCtx(d, 5)
+    j = len(c5.b) - 1
+    if j < 0 or c5.b.index[j] != cut - pd.Timedelta(minutes=5):
         return None
-    for f, s in ctx.scalp_signals(0, 24 * 60):               # the whole session; the sleeves apply their hours
-        if f == j and ctx.A3[j] > 0:
-            return s, float(ctx.A3[j]), cut
+    for f, s in c5.twin_signals():                           # the whole session; the sleeves apply their hours
+        if f == j:
+            a = _Ctx(sym, d1[d1.index < cut.floor("3min")], cut.normalize()).A3[-1]
+            return (s, float(a), cut) if a > 0 else None
     return None
 
 
@@ -326,7 +329,7 @@ def cycle(api, site, state, now, bars=None):
                 end_iso = end.tz_localize(NY).isoformat()
                 if seen.get(sym, {}).get("t") != end_iso:
                     seen[sym] = {"t": end_iso, "side": side, "atr": round(a, 4)}
-                    log(f"{sym} chart signal {'LONG' if side > 0 else 'SHORT'} (3m bar ending {ct(end)}, ATR {a:.2f})")
+                    log(f"{sym} chart signal {'LONG' if side > 0 else 'SHORT'} (5m two-colour bar ending {ct(end)}, 3m ATR {a:.2f})")
 
         # --- positions the bot did not record halt their sleeve
         mine = {t["asset"] for t in trades.values()}

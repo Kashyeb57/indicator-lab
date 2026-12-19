@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab.forward import _Ctx
+from lab.forward import TfCtx, _Ctx
 from paperbot import bot
 
 NOW = datetime(2026, 12, 14, 15, 30, 10, tzinfo=timezone.utc)          # 10:30:10 New York
@@ -33,7 +33,7 @@ class FakeApi:
             return self.fills
         if path == "/options/contracts":
             return {"option_contracts": [
-                {"symbol": f"SPY261214C00{k}000", "expiration_date": "2026-12-14", "strike_price": str(k)}
+                {"symbol": f"{p['underlying_symbols']}261214C00{k}000", "expiration_date": "2026-12-14", "strike_price": str(k)}
                 for k in (700, 705, 710)]}
         raise AssertionError(path)
 
@@ -107,14 +107,16 @@ def test_live_signal_is_the_research_signal_and_ignores_the_future():
     idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=570 + i) for d in days for i in range(390)])
     c = 100 + np.cumsum(rng.normal(0, 0.05, len(idx)))
     d = pd.DataFrame({"open": c, "high": c + 0.03, "low": c - 0.03, "close": c, "volume": 1.0}, index=idx)
-    ctx = _Ctx("SPY", d, days[-1])
-    sigs = [(f, s) for f, s in ctx.scalp_signals(0, 24 * 60) if ctx.b.index[f] >= days[-1]]
-    assert sigs, "the random walk should give at least one signal on the last day"
+    c5, c3 = TfCtx(d, 5), _Ctx("SPY", d, days[-1])
+    sigs = [(f, s) for f, s in c5.twin_signals() if c5.b.index[f] >= days[-1]]
+    assert sigs, "the random walk should give at least one two-colour signal on the last day"
+    assert len(sigs) < len([1 for f, _ in c5.scalp_signals(0, 24 * 60) if c5.b.index[f] >= days[-1]])
     f, s = sigs[0]
-    end = ctx.b.index[f] + pd.Timedelta(minutes=3)
-    got = bot.last_signal("SPY", d, end + pd.Timedelta(seconds=10))        # d still holds the rest of the day
-    assert got == (s, pytest.approx(ctx.A3[f]), end)
-    assert bot.last_signal("SPY", d, end + pd.Timedelta(minutes=3, seconds=10)) != got
+    end = c5.b.index[f] + pd.Timedelta(minutes=5)
+    k = (c3.b.index + pd.Timedelta(minutes=3)).searchsorted(end, side="right") - 1   # last 3m candle closed by then
+    got = bot.last_signal("SPY", d, end + pd.Timedelta(seconds=70))        # d still holds the rest of the day
+    assert got == (s, pytest.approx(c3.A3[k]), end)
+    assert bot.last_signal("SPY", d, end + pd.Timedelta(minutes=5, seconds=10)) != got
 
 
 def test_stock_entry_once_at_market_with_its_stop_kept_by_the_bot(long_signal):
@@ -167,34 +169,42 @@ def three_min(rows):
                         index=pd.DatetimeIndex([pd.Timestamp(f"2026-12-14 {t}") for t, *_ in rows]))
 
 
-def test_option_entry_and_stop_on_a_3m_close_only(long_signal, monkeypatch):
-    api, site, state = FakeApi(), FakeSite({"spy_opt": True}), {}
+def test_option_entry_and_stop_on_a_3m_close_only(monkeypatch):
+    monkeypatch.setattr(bot, "last_signal", lambda sym, d1, now_ny: (1, 0.5, END) if sym == "MU" else None)
+    api, site, state = FakeApi(), FakeSite({"mu_opt": True}), {}
     bot.cycle(api, site, state, NOW, bars=bars_at())
     o = api.posts[0]
-    assert o["symbol"] == "SPY261214C00705000" and o["side"] == "buy" and o["qty"] == "1" and o["type"] == "market"
-    t = state["trades"]["spy_opt:SPY"]
+    assert o["symbol"] == "MU261214C00705000" and o["side"] == "buy" and o["qty"] == "1" and o["type"] == "market"
+    t = state["trades"]["mu_opt:MU"]
     assert t["stop"] == 704.5 and t["due"] == "2026-12-14T11:00:00-05:00"
     api.positions.append({"symbol": t["asset"], "qty": "2", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-80"})
     later = datetime(2026, 12, 14, 15, 36, 10, tzinfo=timezone.utc)
     monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1)]))
     bot.cycle(api, site, state, later, bars=bars_at())
-    assert api.deletes == [] and "spy_opt:SPY" in state["trades"]          # wick to 704.0, close 704.6: no exit
+    assert api.deletes == [] and "mu_opt:MU" in state["trades"]            # wick to 704.0, close 704.6: no exit
     monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1), ("10:33", 704.3, 704.4, 1)]))
     bot.cycle(api, site, state, later, bars=bars_at())
-    assert api.deletes == ["/positions/SPY261214C00705000"] and "spy_opt:SPY" not in state["trades"]
+    assert api.deletes == ["/positions/MU261214C00705000"] and "mu_opt:MU" not in state["trades"]
     assert any("3m candle closed" in e["m"] for e in state["events"])
 
 
-@pytest.mark.parametrize("end, stock, opt", [("09:33", True, False), ("09:36", True, True), ("15:18", True, True),
-                                             ("15:21", True, False), ("15:55", False, False)])
+@pytest.mark.parametrize("end, stock, opt", [("09:35", True, True), ("15:15", True, True), ("15:20", True, False),
+                                             ("15:55", False, False)])
 def test_sleeve_hours(monkeypatch, end, stock, opt):
-    """Signal bar closes: stock 8:30-2:55 CT, options 8:35-2:20 CT (New York = CT + 1 h)."""
+    """5m signal candle closes: stock and options from 8:30 CT, stock to 2:55, options to 2:20 (New York = CT + 1 h)."""
     e = pd.Timestamp(f"2026-12-14 {end}")
-    monkeypatch.setattr(bot, "last_signal", lambda sym, d1, now_ny: (1, 0.5, e) if sym == "SPY" else None)
+    monkeypatch.setattr(bot, "last_signal", lambda sym, d1, now_ny: (1, 0.5, e) if sym == "MU" else None)
     api = FakeApi()
     now = (e + pd.Timedelta(seconds=10)).tz_localize(bot.NY).to_pydatetime()
-    bot.cycle(api, FakeSite({"stock": True, "spy_opt": True}), {}, now, bars=bars_at())
-    assert [o["symbol"] for o in api.posts] == ["SPY"] * stock + ["SPY261214C00705000"] * opt
+    bot.cycle(api, FakeSite({"stock": True, "mu_opt": True}), {}, now, bars=bars_at())
+    assert [o["symbol"] for o in api.posts] == ["MU"] * stock + ["MU261214C00705000"] * opt
+
+
+def test_spy_options_are_gone(long_signal):
+    """SPY options removed (Joyeb 2026-12-19): an old spy_opt switch left on opens nothing."""
+    api = FakeApi()
+    bot.cycle(api, FakeSite({"spy_opt": True}), {}, NOW, bars=bars_at())
+    assert api.posts == [] and "spy_opt" not in bot.SLEEVES
 
 
 def test_sats_flip_against_the_trade_exits(monkeypatch):
@@ -214,10 +224,9 @@ def test_sats_flip_against_the_trade_exits(monkeypatch):
 
 @pytest.mark.parametrize("sleeve, asset, upl, out", [("mu_opt", "MU261216C00760000", 299, False),
                                                      ("mu_opt", "MU261216C00760000", 300, True),
-                                                     ("spy_opt", "SPY261214C00705000", 150, True),
                                                      ("stock", "SPY", 5000, False)])
 def test_options_take_profit(monkeypatch, sleeve, asset, upl, out):
-    """Options exit once up $300 a contract (MU) / $150 (SPY); stock has no take profit."""
+    """MU options exit once up $300 a contract; stock has no take profit."""
     monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 706, 706, 1)]))
     sym = "MU" if asset.startswith("MU") else "SPY"
     api = FakeApi(positions=[{"symbol": asset, "qty": "1", "avg_entry_price": "1", "current_price": "1", "unrealized_pl": str(upl)}])
