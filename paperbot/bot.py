@@ -5,8 +5,9 @@ Entry (Joyeb 2026-12-19, research/bot_5m_twin.py): the chart's TWO-COLOUR triang
 (the old 3m rule, now on 5m) and an Ultimate Smoother 12/26 turn the same way on that candle or 1 before. Entry at
 market right after the 5m candle closes. Exits stay on 3m candles: a 3m candle CLOSES past the 1 ATR stop (ATR of the
 last 3m candle closed by the signal; a wick through it does not count, Joyeb 2026-12-13), the 3m SATS trend flips
-against the trade (the chart's grey FLAT circle or an opposite triangle), 30 minutes, or the day's cutoff. Options
-also exit at a take profit: the position up $300 a contract (Joyeb 2026-12-15), checked every run (minute).
+against the trade (the chart's grey FLAT circle or an opposite triangle), or the day's cutoff; no time limit (the
+30 minutes went on 2026-12-19, Joyeb: "when trend is on my side, why should I get out"). Take profit off for now
+(Joyeb 2026-12-19; it was the position up $300 a contract on MU options, checked every run).
 Hours, by the signal candle's close: stock and options from 8:30 CT, stock to 2:55 CT, options to 2:20 CT; the end of
 each window is also that sleeve's cutoff (all its trades closed by then).
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
@@ -54,8 +55,7 @@ SYMBOLS = ("SPY", "MU")
 SLEEVES = {"stock": SYMBOLS, "mu_opt": ("MU",)}      # spy_opt removed (Joyeb, 2026-12-19)
 STOCK_QTY = 1                                     # shares a trade (Joyeb, 2026-12-15; was $10,000 worth)
 OPT_QTY = 1                                       # contracts a trade, at the money (Joyeb, 2026-12-15; was 2)
-TAKE_PROFIT = {"mu_opt": 300}                     # $ a contract (Joyeb, 2026-12-15)
-HOLD = pd.Timedelta(minutes=30)
+TAKE_PROFIT = {}                                  # $ a contract; off for now (Joyeb, 2026-12-19; was {"mu_opt": 300})
 # Signal bar close, minutes after midnight New York: from .. cut; cut also closes the sleeve's trades for the day.
 STOCK_FROM, STOCK_CUT = 9 * 60 + 30, 15 * 60 + 55     # 8:30-2:55 CT
 OPT_FROM, OPT_CUT = 9 * 60 + 30, 15 * 60 + 20         # 8:30-2:20 CT (from 8:30: Joyeb, 2026-12-19)
@@ -356,7 +356,7 @@ def cycle(api, site, state, now, bars=None):
             if tp and float(positions[asset].get("unrealized_pl") or 0) >= tp:
                 reason = f"take profit (up ${tp:,.0f})"
             elif pd.Timestamp(now) >= pd.Timestamp(t["due"]):
-                reason = "time" if now_ny < now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT if sleeve != "stock" else STOCK_CUT) else "day cutoff"
+                reason = "day cutoff"
             else:                                              # 3m candles closed after the signal bar
                 b = b3[sym] = b3[sym] if sym in b3 else bars3(sym, bars[sym], now_ny)
                 since = b[b.index >= pd.Timestamp(t["signal_end"]).tz_convert(NY).tz_localize(None)]
@@ -406,7 +406,7 @@ def cycle(api, site, state, now, bars=None):
                         stop = round(px - side * a, 2)
                         body = {"symbol": sym, "qty": str(qty), "side": "buy" if side > 0 else "sell", "type": "market",
                                 "time_in_force": "day", "client_order_id": cid}
-                        asset, due = sym, min(end + HOLD, now_ny.normalize() + pd.Timedelta(minutes=STOCK_CUT))
+                        asset, due = sym, now_ny.normalize() + pd.Timedelta(minutes=STOCK_CUT)
                     else:
                         asset = pick_contract(api, sym, side > 0, px, now_ny.date())
                         if not asset:
@@ -415,7 +415,7 @@ def cycle(api, site, state, now, bars=None):
                         qty, stop = OPT_QTY, round(px - side * a, 4)
                         body = {"symbol": asset, "qty": str(qty), "side": "buy", "type": "market",
                                 "time_in_force": "day", "client_order_id": cid}
-                        due = min(end + HOLD, now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT))
+                        due = now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT)
                     g = gamma_musd(site, sym, px, now_ny)
                     order = api.post("/orders", body)
                     trades[key] = {"asset": asset, "side": side, "qty": qty, "stop": stop, "atr": round(a, 4),

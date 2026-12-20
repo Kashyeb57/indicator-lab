@@ -1,0 +1,44 @@
+SPY: 5m kept signals 2893, two-colour 1396 (vol above avg 793, below 603)
+  5m two-colour, 3m exits, 30 min + TP: 1020 option trades priced, api calls 0
+  5m two-colour, 3m exits, no time limit + TP: 1016 option trades priced, api calls 0
+  5m two-colour, 3m exits, no time limit, no TP: 1016 option trades priced, api calls 0
+  5m two-colour, 5m exits, 30 min + TP: 1021 option trades priced, api calls 0
+  5m two-colour, 5m exits, no time limit + TP: 1020 option trades priced, api calls 0
+  5m two-colour, 5m exits, no time limit, no TP: 1020 option trades priced, api calls 0
+MU: 5m kept signals 2883, two-colour 1404 (vol above avg 749, below 655)
+  5m two-colour, 3m exits, 30 min + TP: 954 option trades priced, api calls 0
+  5m two-colour, 3m exits, no time limit + TP: 952 option trades priced, api calls 0
+  5m two-colour, 3m exits, no time limit, no TP: 950 option trades priced, api calls 0
+  5m two-colour, 5m exits, 30 min + TP: 959 option trades priced, api calls 0
+  5m two-colour, 5m exits, no time limit + TP: 952 option trades priced, api calls 0
+  5m two-colour, 5m exits, no time limit, no TP: 950 option trades priced, api calls 0
+
+== Options, 1 contract, take profit $150 SPY / $300 MU, real prints 2024-02-01 -> 2026-12-19 (market = modelled half spread each side) ==
+                                         test sym  trades win% total $ avg $   PF green days worst day   mid $                                               exits  TP hits  unpriced   market $ 2024/25/26
+         5m two-colour, 3m exits, 30 min + TP SPY    1020  30%  -4,707    -5 0.78    178/566      -223  -1,341 flip:398 stop:297 time:243 cutoff:42 take profit:40       40         4  -1,511 -1,999 -1,197
+  5m two-colour, 3m exits, no time limit + TP SPY    1016  27%  -4,629    -5 0.80    155/565      -223  -1,276          flip:595 stop:301 take profit:70 cutoff:50       70         5  -1,039 -2,180 -1,410
+5m two-colour, 3m exits, no time limit, no TP SPY    1016  27%  -2,836    -3 0.87    151/565      -223    +517                         flip:663 stop:301 cutoff:52        0         5      -955 -1,052 -829
+         5m two-colour, 5m exits, 30 min + TP SPY    1021  34%  -6,969    -7 0.73    190/566      -448  -3,600 time:469 stop:273 flip:178 cutoff:59 take profit:42       42         5  -2,249 -3,081 -1,640
+  5m two-colour, 5m exits, no time limit + TP SPY    1020  25%  -7,271    -7 0.75    168/565      -448  -3,905         flip:487 stop:328 take profit:108 cutoff:97      108         6  -1,964 -3,449 -1,858
+5m two-colour, 5m exits, no time limit, no TP SPY    1020  25%  -5,802    -6 0.81    157/565      -287  -2,436                        flip:580 stop:328 cutoff:112        0         6  -1,620 -2,918 -1,264
+         5m two-colour, 3m exits, 30 min + TP  MU     954  31% -31,499   -33 0.50    175/552    -2,766 -10,701 flip:362 stop:265 time:208 take profit:65 cutoff:54       65        84 -2,234 -3,045 -26,220
+  5m two-colour, 3m exits, no time limit + TP  MU     952  29% -31,401   -33 0.51    163/550    -2,766 -10,665          flip:543 stop:274 take profit:78 cutoff:57       78        81 -2,610 -3,278 -25,513
+5m two-colour, 3m exits, no time limit, no TP  MU     950  27% -32,761   -34 0.52    150/549    -2,766 -12,122                         flip:613 stop:276 cutoff:61        0        83 -2,610 -3,608 -26,543
+         5m two-colour, 5m exits, 30 min + TP  MU     959  35% -33,813   -35 0.51    192/558    -3,652 -13,037 time:435 stop:237 flip:136 cutoff:77 take profit:74       74        81 -2,229 -3,852 -27,732
+  5m two-colour, 5m exits, no time limit + TP  MU     952  31% -33,045   -35 0.56    173/554    -3,652 -12,295        flip:454 stop:277 cutoff:116 take profit:105      105        88 -2,306 -4,010 -26,729
+5m two-colour, 5m exits, no time limit, no TP  MU     950  28% -34,791   -37 0.57    151/553    -3,652 -14,259                        flip:538 stop:281 cutoff:131        0        90 -2,306 -4,681 -27,805
+
+== Stock sleeve, 1 share, same entries (from 8:30 CT, cutoff 2:55 CT) ==
+                                         test sym  trades win% $ (1 share) avg $ avg hold min                                exits
+         5m two-colour, 3m exits, 30 min + TP SPY    1154  37%          +8 +0.01           17 flip:473 stop:346 time:289 cutoff:46
+  5m two-colour, 3m exits, no time limit + TP SPY    1151  35%          +3 +0.00           22          flip:748 stop:350 cutoff:53
+5m two-colour, 3m exits, no time limit, no TP SPY    1151  35%          +3 +0.00           22          flip:748 stop:350 cutoff:53
+         5m two-colour, 5m exits, 30 min + TP SPY    1156  43%         -41 -0.04           22 time:551 stop:307 flip:208 cutoff:90
+  5m two-colour, 5m exits, no time limit + TP SPY    1156  36%         -58 -0.05           38         flip:661 stop:366 cutoff:129
+5m two-colour, 5m exits, no time limit, no TP SPY    1156  36%         -58 -0.05           38         flip:661 stop:366 cutoff:129
+         5m two-colour, 3m exits, 30 min + TP  MU    1165  39%        -150 -0.13           18 flip:481 stop:324 time:304 cutoff:56
+  5m two-colour, 3m exits, no time limit + TP  MU    1159  37%        -136 -0.12           22          flip:760 stop:333 cutoff:66
+5m two-colour, 3m exits, no time limit, no TP  MU    1159  37%        -136 -0.12           22          flip:760 stop:333 cutoff:66
+         5m two-colour, 5m exits, 30 min + TP  MU    1168  45%        -222 -0.19           23 time:606 stop:288 flip:186 cutoff:88
+  5m two-colour, 5m exits, no time limit + TP  MU    1168  39%        -201 -0.17           39         flip:689 stop:337 cutoff:142
+5m two-colour, 5m exits, no time limit, no TP  MU    1168  39%        -201 -0.17           39         flip:689 stop:337 cutoff:142

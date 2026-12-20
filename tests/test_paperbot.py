@@ -128,7 +128,7 @@ def test_stock_entry_once_at_market_with_its_stop_kept_by_the_bot(long_signal):
     assert o["type"] == "market" and "order_class" not in o and "stop_loss" not in o     # no broker stop: a touch must not exit
     assert o["client_order_id"] == "pb-stock-SPY-" + str(int(END.tz_localize(bot.NY).timestamp()))
     t = state["trades"]["stock:SPY"]
-    assert t["due"] == "2026-12-14T11:00:00-05:00" and t["stop"] == 704.5
+    assert t["due"] == "2026-12-14T15:55:00-05:00" and t["stop"] == 704.5          # no 30 min limit: the cutoff
     api.orders.append({"id": "leg", "symbol": "SPY", "client_order_id": "x"})
     api.positions.append({"symbol": "SPY", "qty": "14", "avg_entry_price": "705", "current_price": "705", "unrealized_pl": "0"})
     bot.cycle(api, site, state, NOW, bars=bars_at())                        # rerun: no second order
@@ -176,7 +176,7 @@ def test_option_entry_and_stop_on_a_3m_close_only(monkeypatch):
     o = api.posts[0]
     assert o["symbol"] == "MU261214C00705000" and o["side"] == "buy" and o["qty"] == "1" and o["type"] == "market"
     t = state["trades"]["mu_opt:MU"]
-    assert t["stop"] == 704.5 and t["due"] == "2026-12-14T11:00:00-05:00"
+    assert t["stop"] == 704.5 and t["due"] == "2026-12-14T15:20:00-05:00"
     api.positions.append({"symbol": t["asset"], "qty": "2", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-80"})
     later = datetime(2026, 12, 14, 15, 36, 10, tzinfo=timezone.utc)
     monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1)]))
@@ -222,11 +222,11 @@ def test_sats_flip_against_the_trade_exits(monkeypatch):
     assert any("SATS flipped" in e["m"] for e in state["events"])
 
 
-@pytest.mark.parametrize("sleeve, asset, upl, out", [("mu_opt", "MU261216C00760000", 299, False),
-                                                     ("mu_opt", "MU261216C00760000", 300, True),
+@pytest.mark.parametrize("sleeve, asset, upl, out", [("mu_opt", "MU261216C00760000", 300, False),
+                                                     ("mu_opt", "MU261216C00760000", 5000, False),
                                                      ("stock", "SPY", 5000, False)])
 def test_options_take_profit(monkeypatch, sleeve, asset, upl, out):
-    """MU options exit once up $300 a contract; stock has no take profit."""
+    """Take profit off for now (Joyeb 2026-12-19): an option far up stays in while the trend holds."""
     monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 706, 706, 1)]))
     sym = "MU" if asset.startswith("MU") else "SPY"
     api = FakeApi(positions=[{"symbol": asset, "qty": "1", "avg_entry_price": "1", "current_price": "1", "unrealized_pl": str(upl)}])
