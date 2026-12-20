@@ -8,6 +8,8 @@ the candle of the exit fill. MU options: 1 contract on real Alpaca prints (net =
 stock: 1 share, SPY and MU. Chicago time.
 Writes data/bot5m_page/ (git-ignored). Usage: python research/bot_5m_chart_page.py
 Serve: python -m http.server 8613 --directory data/bot5m_page
+"noise" (Joyeb, same day): only the trades the #6 noise-area filter of research/bot_5m_papers.py keeps, with the
+upper / lower noise-area boundary drawn (value at each 5m candle's last minute), to data/noise_page/, port 8614.
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ from lab import optreal as OR
 from lab.forward import TfCtx
 from lab.indicators import sats
 from sats_options_page import CT, ts
+import bot_5m_papers as P
 
 OUT = ROOT / "data" / "bot5m_page"
 BF.TODAY = T.TODAY = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
@@ -50,7 +53,24 @@ def rows(sym, d, c5, sig, cut, client=None, cache=None):
     return out
 
 
-def main():
+def bands(d, b):
+    """[[time, upper, lower]] at each regular-hours 5m candle; a gap (None) at each day's first candle."""
+    ub, lb = P.noise_bands(P.rth(d))
+    out, last = [], None
+    for x in b.index:
+        k = x + pd.Timedelta(minutes=4)
+        if k in ub.index and pd.notna(ub[k]):
+            if last is not None and x.normalize() != last:
+                out.append([ts(x) - 1, None, None])
+            out.append([ts(x), round(float(ub[k]), 2), round(float(lb[k]), 2)])
+            last = x.normalize()
+    return out
+
+
+def main(noise=False):
+    global OUT
+    if noise:
+        OUT = ROOT / "data" / "noise_page"
     client, cache = OR.Client(), {}
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "live" / "static" / "lwc.js", OUT / "lwc.js")
@@ -59,13 +79,15 @@ def main():
         d = BF.load(sym, "2023-11-01")
         c5 = TfCtx(d, 5)
         r = sats._run(c5.b, tf_minutes=5)
-        sig = T.five_min_signals(c5)[0]
+        sig = P.filtered(d, c5)["#6 noise area breakout"] if noise else T.five_min_signals(c5)[0]
         keep = c5.b.index >= T.LO
         b, line = c5.b[keep], r[keep]
         data = {"bars": [[ts(x), v.open, v.high, v.low, v.close] for x, v in b.iterrows()],
                 "line": [[ts(x), round(float(v.st_line), 2), int(v.trend)] for x, v in line.iterrows()
                          if pd.notna(v.st_line)],
                 "stock": rows(sym, d, c5, sig, T.CUT["stock"])}
+        if noise:
+            data.update(bands=bands(d, b), title="Noise-area filter (#6 Beat the Market): only trades that broke out of the band")
         if sym == "MU":
             data["options"] = rows(sym, d, c5, sig, T.CUT["options"], client, cache)
         assert all(t["sig"] < t["out"] for t in data["stock"] + data.get("options", []))   # exit after the signal candle
@@ -75,4 +97,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(noise="noise" in sys.argv[1:])

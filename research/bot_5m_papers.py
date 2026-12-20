@@ -58,24 +58,34 @@ def _self_check():
     assert list(alexander(np.array([100, 101, 99.9, 99, 100.1, 98]), 0.01)) == [1, 1, -1, -1, 1, -1]
 
 
-def filtered(d, c5):
+def rth(d):
     t = d.index.hour * 60 + d.index.minute
-    ds = d[(t >= 570) & (t < 960)].copy()
+    return d[(t >= 570) & (t < 960)].copy()
+
+
+def noise_bands(ds):
+    """#6 upper / lower noise-area boundary for each regular-hours 1m bar."""
     day = ds.index.normalize()
     tod = ds.index.hour * 60 + ds.index.minute
     g = ds.groupby(day)
     o930 = g["open"].transform("first")
     pc = g["close"].last().shift(1).reindex(day).to_numpy()            # prior session's last close
-    tp = (ds.high + ds.low + ds.close) / 3
-    vwap = (tp * ds.volume).groupby(day).cumsum() / ds.volume.groupby(day).cumsum()
     move = (ds.close / o930 - 1).abs()
     # sigma: mean of the same minute's |move| over the 14 prior sessions
     mv = move.to_frame("m").assign(d=day, t=tod).pivot_table(index="d", columns="t", values="m")
     sig = mv.rolling(14, min_periods=10).mean().shift(1)            # IEX can skip a minute
     sig_at = sig.stack().rename("s")
     s = pd.Series(sig_at.reindex(pd.MultiIndex.from_arrays([day, tod])).to_numpy(), ds.index)
-    ub = np.maximum(o930, pc) * (1 + s)
-    lb = np.minimum(o930, pc) * (1 - s)
+    return np.maximum(o930, pc) * (1 + s), np.minimum(o930, pc) * (1 - s)
+
+
+def filtered(d, c5):
+    ds = rth(d)
+    day = ds.index.normalize()
+    tod = ds.index.hour * 60 + ds.index.minute
+    tp = (ds.high + ds.low + ds.close) / 3
+    vwap = (tp * ds.volume).groupby(day).cumsum() / ds.volume.groupby(day).cumsum()
+    ub, lb = noise_bands(ds)
     orb = ds[tod < 575].groupby(day[tod < 575]).agg(o=("open", "first"), c=("close", "last"), v=("volume", "sum"))
     rvol = orb.v / orb.v.rolling(14, min_periods=14).mean().shift(1)
     first = np.sign(orb.c - orb.o)
