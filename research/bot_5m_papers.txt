@@ -1,0 +1,46 @@
+MU all signals 1222 signals | api calls 0
+MU #2 Stocks in Play RVOL >= 100% 427 signals | api calls 0
+MU #4 first 5m candle direction 621 signals | api calls 0
+MU #5 VWAP side 649 signals | api calls 0
+MU #6 noise area breakout 163 signals | api calls 0
+MU #9 filter rule 0.5% 827 signals | api calls 0
+MU #9 filter rule 1% 594 signals | api calls 0
+MU #9 filter rule 2% 555 signals | api calls 0
+SPY all signals 1227 signals | api calls 0
+SPY #2 Stocks in Play RVOL >= 100% 517 signals | api calls 0
+SPY #4 first 5m candle direction 625 signals | api calls 0
+SPY #5 VWAP side 669 signals | api calls 0
+SPY #6 noise area breakout 154 signals | api calls 0
+SPY #9 filter rule 0.5% 544 signals | api calls 0
+SPY #9 filter rule 1% 579 signals | api calls 0
+SPY #9 filter rule 2% 593 signals | api calls 0
+
+== MU options, 1 contract, no take profit, close stop, real prints 2024-02-01 -> 2026-12-19 (market = modelled half spread each side) ==
+                        filter sym  signals  trades win% total $ avg $   PF green days worst day avg 2024-25 avg 2026          $ 2024/25/26
+                   all signals  MU     1222     950  28% -34,791   -37 0.57    151/553    -3,652      -11.51   -81.06 -2,306 -4,681 -27,805
+#2 Stocks in Play RVOL >= 100%  MU      427     341  30% -15,713   -46 0.58     57/210    -2,003      -10.70   -91.66   -743 -1,312 -13,657
+  #4 first 5m candle direction  MU      621     489  28% -13,710   -28 0.67    101/370    -1,483      -10.81   -59.23 -1,132 -2,272 -10,306
+                  #5 VWAP side  MU      649     521  28% -22,426   -43 0.54    106/383    -3,652      -10.80   -99.68 -1,271 -2,316 -18,840
+        #6 noise area breakout  MU      163     128  35%    +916    +7 1.10     37/114      -791      -15.39   +46.03      -304 -943 +2,163
+           #9 filter rule 0.5%  MU      827     687  28% -32,055   -47 0.56    130/458    -3,652      -12.67   -95.47 -1,749 -3,382 -26,924
+             #9 filter rule 1%  MU      594     493  28% -18,870   -38 0.66     98/376    -3,652      -15.32   -72.19 -1,561 -2,943 -14,366
+             #9 filter rule 2%  MU      555     439  26% -20,638   -47 0.54     92/360    -2,567      -13.16  -111.57 -1,504 -2,288 -16,847
+
+== Stock, 1 share ($ a share) ==
+                        filter sym  signals  trades win% total $ avg $   PF green days worst day avg 2024-25 avg 2026 $ 2024/25/26
+                   all signals  MU     1222    1168  39%    -201    -0 0.85    250/591       -50       -0.00    -0.52   -4 +2 -198
+#2 Stocks in Play RVOL >= 100%  MU      427     409  40%     -81    -0 0.87     94/224       -36       +0.03    -0.55    +2 +5 -88
+  #4 first 5m candle direction  MU      621     593  39%     -24    -0 0.97    176/423       -35       +0.02    -0.17    +3 +4 -32
+                  #5 VWAP side  MU      649     620  37%    -181    -0 0.77    167/429       -50       -0.01    -0.87   -4 +1 -177
+        #6 noise area breakout  MU      163     154  42%    +108    +1 1.69     55/135       -17       -0.02    +2.11   +1 -2 +110
+           #9 filter rule 0.5%  MU      827     795  38%    -204    -0 0.83    205/498       -50       -0.03    -0.63   -9 -3 -192
+             #9 filter rule 1%  MU      594     570  36%     -97    -0 0.90    157/419       -50       -0.06    -0.35   -9 -11 -76
+             #9 filter rule 2%  MU      555     530  37%    -153    -0 0.80    151/400       -38       -0.03    -0.87  -11 +1 -143
+                   all signals SPY     1227    1156  36%     -58    -0 0.90    231/601        -8       -0.08    +0.01   -18 -45 +5
+#2 Stocks in Play RVOL >= 100% SPY      517     475  37%     -47    -0 0.83     98/253        -8       -0.12    -0.05   -13 -25 -8
+  #4 first 5m candle direction SPY      625     592  36%     -15    -0 0.95    166/427        -7       -0.07    +0.05   -0 -25 +10
+                  #5 VWAP side SPY      669     631  35%      -3    -0 0.99    163/426        -8       -0.11    +0.19  -11 -34 +42
+        #6 noise area breakout SPY      154     142  39%     +23    +0 1.32     49/126        -3       +0.11    +0.24   -2 +11 +14
+           #9 filter rule 0.5% SPY      544     511  36%     -15    -0 0.95    140/383        -8       -0.12    +0.15  -11 -30 +26
+             #9 filter rule 1% SPY      579     546  38%      -6    -0 0.98    156/405        -8       -0.08    +0.12  -15 -14 +23
+             #9 filter rule 2% SPY      593     556  37%     -26    -0 0.90    164/412       -19       -0.09    +0.02    -2 -28 +4
