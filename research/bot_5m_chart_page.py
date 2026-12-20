@@ -55,7 +55,7 @@ def rows(sym, d, c5, sig, cut, client=None, cache=None):
 
 
 def bands(d, b):
-    """[[time, upper, lower]] at each regular-hours 5m candle (the page joins one day to the next)."""
+    """[[time, upper, lower]] at each regular-hours 5m candle (the page hides the segment joining two days)."""
     ub, lb = P.noise_bands(P.rth(d))
     k = b.index + pd.Timedelta(minutes=4)
     ok = k.isin(ub.index)

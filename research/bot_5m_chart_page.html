@@ -34,7 +34,10 @@ async function build(){
   s.setData(d.bars.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
   ln.setData(d.line.map(l=>({time:l[0],value:l[1],color:l[2]>0?'#00E676':'#FF5252'})));
   const bd=d.bands||[]; if(d.title) $('ttl').textContent=d.title;
-  ub.setData(bd.map(x=>({time:x[0],value:x[1]}))); lb.setData(bd.map(x=>({time:x[0],value:x[2]})));   // joined across days (Joyeb prefers it)
+  // a day's first and last points are transparent so no segment joins one day's band to the next (Joyeb's pick)
+  const edge=i=>{const d0=Math.floor(bd[i][0]/86400); return (i>0&&Math.floor(bd[i-1][0]/86400)!==d0)||(i<bd.length-1&&Math.floor(bd[i+1][0]/86400)!==d0);};
+  const pts=j=>bd.map((x,i)=>edge(i)?{time:x[0],value:x[j],color:'rgba(0,0,0,0)'}:{time:x[0],value:x[j]});
+  ub.setData(pts(1)); lb.setData(pts(2));
   $('band').style.display=bd.length?'':'none'; $('bandrule').textContent=d.title?'Buys only above the upper line, sells only below the lower.':'Reference only: the bot does not use it.';
   rows=d[$('sleeve').value]; days={};
   const mk=[];
