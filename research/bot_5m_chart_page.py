@@ -54,17 +54,12 @@ def rows(sym, d, c5, sig, cut, client=None, cache=None):
 
 
 def bands(d, b):
-    """[[time, upper, lower]] at each regular-hours 5m candle; a gap (None) at each day's first candle."""
+    """[[time, upper, lower]] at each regular-hours 5m candle (the page hides the segment joining two days)."""
     ub, lb = P.noise_bands(P.rth(d))
-    out, last = [], None
-    for x in b.index:
-        k = x + pd.Timedelta(minutes=4)
-        if k in ub.index and pd.notna(ub[k]):
-            if last is not None and x.normalize() != last:
-                out.append([ts(x) - 1, None, None])
-            out.append([ts(x), round(float(ub[k]), 2), round(float(lb[k]), 2)])
-            last = x.normalize()
-    return out
+    k = b.index + pd.Timedelta(minutes=4)
+    ok = k.isin(ub.index)
+    u, l = ub.reindex(k[ok]).to_numpy(), lb.reindex(k[ok]).to_numpy()
+    return [[ts(x), round(float(a), 2), round(float(c), 2)] for x, a, c in zip(b.index[ok], u, l) if pd.notna(a)]
 
 
 def main(noise=False):
