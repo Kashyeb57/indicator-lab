@@ -10,6 +10,7 @@ Writes data/bot5m_page/ (git-ignored). Usage: python research/bot_5m_chart_page.
 Serve: python -m http.server 8613 --directory data/bot5m_page
 "noise" (Joyeb, same day): only the trades the #6 noise-area filter of research/bot_5m_papers.py keeps, with the
 upper / lower noise-area boundary drawn (value at each 5m candle's last minute), to data/noise_page/, port 8614.
+The band is drawn on the all-trades page too, as a reference line only: the bot's rule does not use it.
 """
 from __future__ import annotations
 
@@ -81,8 +82,9 @@ def main(noise=False):
                 "line": [[ts(x), round(float(v.st_line), 2), int(v.trend)] for x, v in line.iterrows()
                          if pd.notna(v.st_line)],
                 "stock": rows(sym, d, c5, sig, T.CUT["stock"])}
+        data["bands"] = bands(d, b)                                      # drawn on both pages (Joyeb), filter only in noise
         if noise:
-            data.update(bands=bands(d, b), title="Noise-area filter (#6 Beat the Market): only trades that broke out of the band")
+            data["title"] = "Noise-area filter (#6 Beat the Market): only trades that broke out of the band"
         if sym == "MU":
             data["options"] = rows(sym, d, c5, sig, T.CUT["options"], client, cache)
         assert all(t["sig"] < t["out"] for t in data["stock"] + data.get("options", []))   # exit after the signal candle

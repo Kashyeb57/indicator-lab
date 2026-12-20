@@ -14,7 +14,7 @@ select,button{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-r
 <div id="years"></div>
 <div class="lbl">5-minute candles, Chicago time. Entry: the two-colour SATS-SS triangle (green = buy call / buy stock, red = buy put / short), from 8:30.
 Exit (yellow dot): a 5m candle closes past the 1 ATR stop, the SATS line turns against the trade, or the cutoff (options 2:20, stock 2:55). No time limit, no take profit.
-<span id="band" style="display:none"><br>Blue dashed lines: the noise area (upper = max(open, prior close) x (1 + avg 14-day move from the open at that time), lower the same way down). Buys only above the upper line, sells only below the lower.</span>
+<span id="band" style="display:none"><br>Blue dashed lines: the noise area (upper = max(open, prior close) x (1 + avg 14-day move from the open at that time), lower the same way down). <span id="bandrule">Buys only above the upper line, sells only below the lower.</span></span>
 Options: real Alpaca prints, $ after est. spread. Backtest, not the bot's real fills. Scroll or drag to move, wheel to zoom, hover for the trade.</div>
 <div id="info"></div><div id="c"></div>
 <script>
@@ -35,7 +35,7 @@ async function build(){
   ln.setData(d.line.map(l=>({time:l[0],value:l[1],color:l[2]>0?'#00E676':'#FF5252'})));
   const bd=d.bands||[]; if(d.title) $('ttl').textContent=d.title;
   ub.setData(bd.map(x=>({time:x[0],value:x[1]}))); lb.setData(bd.map(x=>({time:x[0],value:x[2]})));   // joined across days (Joyeb prefers it)
-  $('band').style.display=bd.length?'':'none';
+  $('band').style.display=bd.length?'':'none'; $('bandrule').textContent=d.title?'Buys only above the upper line, sells only below the lower.':'Reference only: the bot does not use it.';
   rows=d[$('sleeve').value]; days={};
   const mk=[];
   rows.forEach(t=>{ const up=t.side>0;
