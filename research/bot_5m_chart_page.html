@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><title>New bot rule: every trade since 2024 (5m)</title>
+<script src="lwc.js"></script>
+<style>
+html,body{height:100%}body{margin:0;background:#131722;color:#d1d4dc;font:13px system-ui,Segoe UI,Arial;display:flex;flex-direction:column}
+#top{display:flex;gap:10px;align-items:center;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #2a2e39}
+select,button{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:4px;padding:5px 8px;font:inherit}
+.lbl{padding:6px 12px;color:#9598a1}#info,#years{padding:4px 12px;min-height:18px}#c{flex:1;min-height:300px}
+.pos{color:#089981}.neg{color:#f23645}
+</style></head><body>
+<div id="top"><b>New bot rule, every trade since Feb 2024</b>
+<select id="sym"><option>MU</option><option>SPY</option></select>
+<select id="sleeve"><option value="options">Options (1 contract)</option><option value="stock">Stock (1 share)</option></select>
+<select id="day"></select><button id="prev">Prev day</button><button id="next">Next day</button><span id="tot"></span></div>
+<div id="years"></div>
+<div class="lbl">5-minute candles, Chicago time. Entry: the two-colour SATS-SS triangle (green = buy call / buy stock, red = buy put / short), from 8:30.
+Exit (yellow dot): a 5m candle closes past the 1 ATR stop, the SATS line turns against the trade, or the cutoff (options 2:20, stock 2:55). No time limit, no take profit.
+Options: real Alpaca prints, $ after est. spread. Backtest, not the bot's real fills. Scroll or drag to move, wheel to zoom, hover for the trade.</div>
+<div id="info"></div><div id="c"></div>
+<script>
+const ch=LightweightCharts.createChart(document.getElementById('c'),{autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},
+  grid:{vertLines:{color:'#1e222d'},horzLines:{color:'#1e222d'}},timeScale:{timeVisible:true,secondsVisible:false,barSpacing:8},rightPriceScale:{borderColor:'#2a2e39'}});
+const s=ch.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
+const ln=ch.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+const $=id=>document.getElementById(id), money=v=>v==null?'no prints':(v>=0?'+$':'-$')+Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:2});
+const cls=v=>v==null?'':v>=0?'pos':'neg', sum=a=>a.reduce((x,t)=>x+(t.net||0),0);
+let D={}, rows=[], days={};
+async function load(sym){ if(!D[sym]) D[sym]=await fetch(sym+'.json').then(r=>r.json()); return D[sym]; }
+async function build(){
+  const sym=$('sym').value; $('sleeve').options[0].disabled=sym!=='MU'; if(sym!=='MU') $('sleeve').value='stock';
+  const d=await load(sym), opt=$('sleeve').value==='options';
+  s.setData(d.bars.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
+  ln.setData(d.line.map(l=>({time:l[0],value:l[1],color:l[2]>0?'#00E676':'#FF5252'})));
+  rows=d[$('sleeve').value]; days={};
+  const mk=[];
+  rows.forEach(t=>{ const up=t.side>0;
+    const what=opt?(t.occ?`BUY ${up?'CALL':'PUT'} ${t.strike} $${t.p_in.toFixed(2)}`:`${up?'CALL':'PUT'} (no prints)`):(up?'BUY':'SHORT');
+    mk.push({time:t.sig,position:up?'belowBar':'aboveBar',shape:up?'arrowUp':'arrowDown',color:up?'#00E676':'#FF5252',size:1.4,text:what});
+    mk.push({time:t.out,position:up?'aboveBar':'belowBar',shape:'circle',color:'#FFEB3B',size:0.9,text:`EXIT ${money(t.net)}`});
+    (days[t.day]=days[t.day]||[]).push(t); });
+  s.setMarkers(mk.sort((a,b)=>a.time-b.time));
+  const n=rows.filter(t=>t.net!=null), w=n.filter(t=>t.net>0).length, tot=sum(rows);
+  $('tot').innerHTML=`${rows.length} trades, win ${n.length?Math.round(100*w/n.length):0}%: <b class="${cls(tot)}">${money(Math.round(tot*100)/100)}</b>`+
+    (opt?` after est. spread (${rows.length-n.length} without option prints)`:' a share');
+  const yr={}; rows.forEach(t=>{const y=t.day.slice(0,4); yr[y]=(yr[y]||0)+(t.net||0);});
+  $('years').innerHTML='By year: '+Object.keys(yr).map(y=>`${y} <b class="${cls(yr[y])}">${money(Math.round(yr[y]*100)/100)}</b>`).join(' &nbsp; ');
+  $('day').innerHTML=Object.keys(days).map(k=>{const g=days[k];
+    return `<option value="${k}">${k}   ${g.length} trade${g.length>1?'s':''}   ${money(Math.round(sum(g)*100)/100)}</option>`;}).join('');
+  $('day').selectedIndex=$('day').options.length-1; go();
+}
+function go(){const g=days[$('day').value]; if(!g) return;
+  ch.timeScale().setVisibleRange({from:g[0].sig-6*300,to:g[g.length-1].out+12*300}); info(g[0]);}
+function info(t){ const opt=$('sleeve').value==='options', up=t.side>0;
+  const leg=opt?(t.occ?`${up?'CALL':'PUT'} ${t.occ}, bought $${t.p_in.toFixed(2)}, sold $${t.p_out.toFixed(2)}`:`${up?'CALL':'PUT'}, no option prints`):(up?'BUY 1 share':'SHORT 1 share');
+  $('info').innerHTML=`${t.day} &nbsp; ${leg} &nbsp;| in ${t.t_in} (stock ${t.s_in.toFixed(2)}), out ${t.t_out} (stock ${t.s_out.toFixed(2)}, ${t.why})
+    &nbsp;| <b class="${cls(t.net)}">${money(t.net)}</b>${opt&&t.net!=null?` after est. spread, ${money(t.mid)} at mid`:''}`;}
+ch.subscribeCrosshairMove(p=>{ if(!p.time||!rows.length) return;
+  let lo=0,hi=rows.length-1,k=-1; while(lo<=hi){const m=(lo+hi)>>1; if(rows[m].sig<=p.time){k=m;lo=m+1;}else hi=m-1;}
+  if(k>=0&&p.time<=rows[k].out) info(rows[k]); });
+$('sym').onchange=build; $('sleeve').onchange=build; $('day').onchange=go;
+$('prev').onclick=()=>{const d=$('day');if(d.selectedIndex>0){d.selectedIndex--;go();}};
+$('next').onclick=()=>{const d=$('day');if(d.selectedIndex<d.options.length-1){d.selectedIndex++;go();}};
+build();
+</script></body></html>

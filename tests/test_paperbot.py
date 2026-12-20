@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab.forward import TfCtx, _Ctx
+from lab.forward import TfCtx
 from paperbot import bot
 
 NOW = datetime(2026, 12, 14, 15, 30, 10, tzinfo=timezone.utc)          # 10:30:10 New York
-END = pd.Timestamp("2026-12-14 10:30")                                    # signal bar 10:27-10:30
+END = pd.Timestamp("2026-12-14 10:30")                                    # 5m signal candle 10:25-10:30
 
 
 class FakeApi:
@@ -107,15 +107,14 @@ def test_live_signal_is_the_research_signal_and_ignores_the_future():
     idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=570 + i) for d in days for i in range(390)])
     c = 100 + np.cumsum(rng.normal(0, 0.05, len(idx)))
     d = pd.DataFrame({"open": c, "high": c + 0.03, "low": c - 0.03, "close": c, "volume": 1.0}, index=idx)
-    c5, c3 = TfCtx(d, 5), _Ctx("SPY", d, days[-1])
+    c5 = TfCtx(d, 5)
     sigs = [(f, s) for f, s in c5.twin_signals() if c5.b.index[f] >= days[-1]]
     assert sigs, "the random walk should give at least one two-colour signal on the last day"
     assert len(sigs) < len([1 for f, _ in c5.scalp_signals(0, 24 * 60) if c5.b.index[f] >= days[-1]])
     f, s = sigs[0]
     end = c5.b.index[f] + pd.Timedelta(minutes=5)
-    k = (c3.b.index + pd.Timedelta(minutes=3)).searchsorted(end, side="right") - 1   # last 3m candle closed by then
     got = bot.last_signal("SPY", d, end + pd.Timedelta(seconds=70))        # d still holds the rest of the day
-    assert got == (s, pytest.approx(c3.A3[k]), end)
+    assert got == (s, pytest.approx(c5.A3[f]), end)
     assert bot.last_signal("SPY", d, end + pd.Timedelta(minutes=5, seconds=10)) != got
 
 
@@ -163,13 +162,13 @@ def test_time_exit_cancels_the_stop_leg_then_closes():
     assert api.deletes == ["/orders/leg", "/positions/SPY"] and state["trades"] == {}
 
 
-def three_min(rows):
-    """Completed 3m bars after the 10:27-10:30 signal bar: (start, low, close, trend)."""
+def five_min(rows):
+    """Completed 5m candles after the 10:25-10:30 signal candle: (start, low, close, trend)."""
     return pd.DataFrame([{"low": lo, "close": c, "trend": tr} for _, lo, c, tr in rows],
                         index=pd.DatetimeIndex([pd.Timestamp(f"2026-12-14 {t}") for t, *_ in rows]))
 
 
-def test_option_entry_and_stop_on_a_3m_close_only(monkeypatch):
+def test_option_entry_and_stop_on_a_5m_close_only(monkeypatch):
     monkeypatch.setattr(bot, "last_signal", lambda sym, d1, now_ny: (1, 0.5, END) if sym == "MU" else None)
     api, site, state = FakeApi(), FakeSite({"mu_opt": True}), {}
     bot.cycle(api, site, state, NOW, bars=bars_at())
@@ -179,13 +178,13 @@ def test_option_entry_and_stop_on_a_3m_close_only(monkeypatch):
     assert t["stop"] == 704.5 and t["due"] == "2026-12-14T15:20:00-05:00"
     api.positions.append({"symbol": t["asset"], "qty": "2", "avg_entry_price": "1.6", "current_price": "1.2", "unrealized_pl": "-80"})
     later = datetime(2026, 12, 14, 15, 36, 10, tzinfo=timezone.utc)
-    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1)]))
+    monkeypatch.setattr(bot, "bars5", lambda sym, d1, now_ny: five_min([("10:30", 704.0, 704.6, 1)]))
     bot.cycle(api, site, state, later, bars=bars_at())
     assert api.deletes == [] and "mu_opt:MU" in state["trades"]            # wick to 704.0, close 704.6: no exit
-    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 704.0, 704.6, 1), ("10:33", 704.3, 704.4, 1)]))
+    monkeypatch.setattr(bot, "bars5", lambda sym, d1, now_ny: five_min([("10:30", 704.0, 704.6, 1), ("10:35", 704.3, 704.4, 1)]))
     bot.cycle(api, site, state, later, bars=bars_at())
     assert api.deletes == ["/positions/MU261214C00705000"] and "mu_opt:MU" not in state["trades"]
-    assert any("3m candle closed" in e["m"] for e in state["events"])
+    assert any("5m candle closed" in e["m"] for e in state["events"])
 
 
 @pytest.mark.parametrize("end, stock, opt", [("09:35", True, True), ("15:15", True, True), ("15:20", True, False),
@@ -208,8 +207,8 @@ def test_spy_options_are_gone(long_signal):
 
 
 def test_sats_flip_against_the_trade_exits(monkeypatch):
-    tr = three_min([("10:24", 706, 706, -1), ("10:27", 706, 706, 1), ("10:30", 706, 706, 1)])
-    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: tr)
+    tr = five_min([("10:20", 706, 706, -1), ("10:25", 706, 706, 1), ("10:30", 706, 706, 1)])
+    monkeypatch.setattr(bot, "bars5", lambda sym, d1, now_ny: tr)
     api = FakeApi(positions=[{"symbol": "SPY", "qty": "14", "avg_entry_price": "705", "current_price": "706", "unrealized_pl": "14"}])
     state = {"trades": {"stock:SPY": {"asset": "SPY", "side": 1, "qty": 14, "stop": 704.5, "cid": "c",
                                       "entry_time": "2026-12-14T15:30:10+00:00", "due": "2026-12-14T11:00:00-05:00",
@@ -227,7 +226,7 @@ def test_sats_flip_against_the_trade_exits(monkeypatch):
                                                      ("stock", "SPY", 5000, False)])
 def test_options_take_profit(monkeypatch, sleeve, asset, upl, out):
     """Take profit off for now (Joyeb 2026-12-19): an option far up stays in while the trend holds."""
-    monkeypatch.setattr(bot, "bars3", lambda sym, d1, now_ny: three_min([("10:30", 706, 706, 1)]))
+    monkeypatch.setattr(bot, "bars5", lambda sym, d1, now_ny: five_min([("10:30", 706, 706, 1)]))
     sym = "MU" if asset.startswith("MU") else "SPY"
     api = FakeApi(positions=[{"symbol": asset, "qty": "1", "avg_entry_price": "1", "current_price": "1", "unrealized_pl": str(upl)}])
     state = {"trades": {f"{sleeve}:{sym}": {"asset": asset, "side": 1, "qty": 1, "stop": 1.0, "cid": "c",

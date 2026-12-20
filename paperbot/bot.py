@@ -3,8 +3,8 @@
 Entry (Joyeb 2026-12-19, research/bot_5m_twin.py): the chart's TWO-COLOUR triangle on 5m candles
 (lab.forward.TfCtx.twin_signals): a SATS flip kept by a SuperSmoother 12/26 turn on the flip candle or 1 before
 (the old 3m rule, now on 5m) and an Ultimate Smoother 12/26 turn the same way on that candle or 1 before. Entry at
-market right after the 5m candle closes. Exits stay on 3m candles: a 3m candle CLOSES past the 1 ATR stop (ATR of the
-last 3m candle closed by the signal; a wick through it does not count, Joyeb 2026-12-13), the 3m SATS trend flips
+market right after the 5m candle closes. Exits on 5m candles too (Joyeb 2026-12-19, "we will drop the 3 min"): a 5m
+candle CLOSES past the 1 ATR stop (ATR of the 5m signal candle; a wick through it does not count), the 5m SATS trend flips
 against the trade (the chart's grey FLAT circle or an opposite triangle), or the day's cutoff; no time limit (the
 30 minutes went on 2026-12-19, Joyeb: "when trend is on my side, why should I get out"). Take profit off for now
 (Joyeb 2026-12-19; it was the position up $300 a contract on MU options, checked every run).
@@ -19,7 +19,7 @@ Sleeves, each switched on/off by the owner on the website (all OFF until he swit
   Options: 1 contract a trade at the strike nearest the price (at the money); no loss limits (Joyeb, 2026-12-13,
   size 1 on 2026-12-15). On expiry day Alpaca takes no OPENING orders after 15:15
   New York and auto-liquidates from 15:30; closing orders are still accepted. Their stop is
-  on the underlying's 3m close, like stock.
+  on the underlying's 5m close, like stock.
 
 Safety: the only trading URL is Alpaca's PAPER endpoint (no live-money path). Client order ids are unique per
 signal, so a repeated run cannot enter twice. A position the bot did not record halts its sleeve. Switching a
@@ -43,7 +43,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from lab.forward import TfCtx, _Ctx
+from lab.forward import TfCtx
 from lab.optreal import read_env
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,8 +165,7 @@ def fetch_bars(api, now):
 
 
 def last_signal(sym, d1, now_ny):
-    """(side, atr, bar_end) if the last COMPLETED 5m candle is a two-colour triangle, else None.
-    atr = 1 ATR of the last 3m candle closed by bar_end (the stop is checked on 3m closes)."""
+    """(side, atr, bar_end) if the last COMPLETED 5m candle is a two-colour triangle, else None (atr: that candle's)."""
     cut = now_ny.floor("5min")
     d = d1[d1.index < cut]
     if len(d) < 1000:                                        # SATS needs a few sessions of history
@@ -176,17 +175,15 @@ def last_signal(sym, d1, now_ny):
     if j < 0 or c5.b.index[j] != cut - pd.Timedelta(minutes=5):
         return None
     for f, s in c5.twin_signals():                           # the whole session; the sleeves apply their hours
-        if f == j:
-            a = _Ctx(sym, d1[d1.index < cut.floor("3min")], cut.normalize()).A3[-1]
-            return (s, float(a), cut) if a > 0 else None
+        if f == j and c5.A3[j] > 0:
+            return s, float(c5.A3[j]), cut
     return None
 
 
-def bars3(sym, d1, now_ny):
-    """Completed 3m bars by bar start, with the SATS trend: +1 up / -1 down (the chart line's green / red)."""
-    cut = now_ny.floor("3min")
-    ctx = _Ctx(sym, d1[d1.index < cut], cut.normalize())
-    return ctx.b.assign(trend=ctx.raw_trend)
+def bars5(sym, d1, now_ny):
+    """Completed 5m candles by start, with the SATS trend: +1 up / -1 down (the chart line's green / red)."""
+    c5 = TfCtx(d1[d1.index < now_ny.floor("5min")], 5)
+    return c5.b.assign(trend=c5.raw_trend)
 
 
 def net_gamma(rows, S, mins, iv):
@@ -329,7 +326,7 @@ def cycle(api, site, state, now, bars=None):
                 end_iso = end.tz_localize(NY).isoformat()
                 if seen.get(sym, {}).get("t") != end_iso:
                     seen[sym] = {"t": end_iso, "side": side, "atr": round(a, 4)}
-                    log(f"{sym} chart signal {'LONG' if side > 0 else 'SHORT'} (5m two-colour bar ending {ct(end)}, 3m ATR {a:.2f})")
+                    log(f"{sym} chart signal {'LONG' if side > 0 else 'SHORT'} (5m two-colour bar ending {ct(end)}, ATR {a:.2f})")
 
         # --- positions the bot did not record halt their sleeve
         mine = {t["asset"] for t in trades.values()}
@@ -340,7 +337,7 @@ def cycle(api, site, state, now, bars=None):
                 log(f"{s}: a position the bot did not open is in the account; no new {s} trades until it is closed")
 
         # --- exits
-        b3 = {}
+        b5 = {}
         for key, t in list(trades.items()):
             sleeve, sym = key.split(":")
             asset = t["asset"]
@@ -357,11 +354,11 @@ def cycle(api, site, state, now, bars=None):
                 reason = f"take profit (up ${tp:,.0f})"
             elif pd.Timestamp(now) >= pd.Timestamp(t["due"]):
                 reason = "day cutoff"
-            else:                                              # 3m candles closed after the signal bar
-                b = b3[sym] = b3[sym] if sym in b3 else bars3(sym, bars[sym], now_ny)
+            else:                                              # 5m candles closed after the signal candle
+                b = b5[sym] = b5[sym] if sym in b5 else bars5(sym, bars[sym], now_ny)
                 since = b[b.index >= pd.Timestamp(t["signal_end"]).tz_convert(NY).tz_localize(None)]
                 if ((since["close"] - t["stop"]) * t["side"] <= 0).any():
-                    reason = "stop (3m candle closed past 1 ATR)"
+                    reason = "stop (5m candle closed past 1 ATR)"
                 elif (since["trend"] != t["side"]).any():
                     reason = "SATS flipped against it (grey FLAT / opposite triangle)"
             if reason:
