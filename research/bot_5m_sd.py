@@ -12,6 +12,8 @@ hour, 4H from 8:00 / 12:00 New York); the site's zones also use pre/post-market 
   demand: bottom <= px <= top + a        supply: bottom - a <= px <= top
   strict: buy only near a demand zone, sell only near a supply zone (any of the four timeframes)
   loose:  skip a buy near a supply zone, skip a sell near a demand zone; everything else trades
+  + vol above avg (Joyeb, same day): also require the 5m signal candle's volume above the mean of the 20 five-minute
+          candles before it (the flag of research/bot_5m_twin.py), on each of the three
 MU options: 1 contract on real Alpaca prints, market = the lab's half spread each side; stock: 1 share, SPY and MU.
 Usage: python research/bot_5m_sd.py  -> research/bot_5m_sd.txt
 """
@@ -128,7 +130,9 @@ def filtered(sym, d, c5):
             loose.append((E, s, hv))
         if near[s]:
             strict.append((E, s, hv))
-    return {"all signals": base, "loose (skip into a zone)": loose, "strict (only at a zone)": strict}
+    out = {"all signals": base, "loose (skip into a zone)": loose, "strict (only at a zone)": strict}
+    out.update({f"{k.split(' (')[0]} + vol above avg": [x for x in v if x[2]] for k, v in list(out.items())})
+    return out
 
 
 def main():
@@ -151,7 +155,8 @@ def main():
                     tr = tr[[p is not None for p in pr]].assign(market=[p["market"] for p in pr if p])
                 old, new = tr[tr.day < "2026"]["market"], tr[tr.day >= "2026"]["market"]
                 row = {"test": name, "sym": sym, "signals": len(sig), **BF.summary(tr, "market"),
-                       "avg 2024-25": f"{old.mean():+.2f}", "avg 2026": f"{new.mean():+.2f}"}
+                       "avg 2024-25": f"{old.mean():+.2f}", "avg 2026": f"{new.mean():+.2f}",
+                       "$ 2024/25/26": " ".join(f"{tr[tr.day.dt.year == y]['market'].sum():+,.0f}" for y in (2024, 2025, 2026))}
                 (opt if label == "options" else stock).append(row)
             print(sym, name, len(sig), "signals | api calls", client.calls, flush=True)
     pd.set_option("display.width", 250)
