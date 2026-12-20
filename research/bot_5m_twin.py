@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "research"))
+import numpy as np
 import pandas as pd
 
 import bot_filters as BF
@@ -50,13 +51,16 @@ def five_min_signals(ctx):
     return out, len(ctx.scalp_signals(0, 24 * 60))
 
 
-def simulate(sym, d, c3, signals, start, cut, tf=3, hold=HOLD):
-    """The bot's trades for these signals: one at a time, exits on c3's candles. hold=None: no time limit."""
+def simulate(sym, d, c3, signals, start, cut, tf=3, hold=HOLD, touch=False):
+    """The bot's trades for these signals: one at a time, exits on c3's candles. hold=None: no time limit.
+    touch=True (Joyeb 2026-12-19, comparison only): the stop fires when any 1m low (long) / high (short) reaches it,
+    out at the next minute's open (a bot checking each minute), instead of on a candle CLOSE past it."""
     b, trend, A3, C3 = c3.b, c3.raw_trend, c3.A3, c3.b["close"].to_numpy(float)
     close3 = b.index + pd.Timedelta(minutes=tf)
     t = d.index.hour * 60 + d.index.minute
     d = d[(d.index >= LO) & (t >= 570) & (t < 960)]
     O1, C1 = d["open"], d["close"]
+    X1 = {1: d["low"].to_numpy(float), -1: d["high"].to_numpy(float)}
     out, busy = [], pd.Timestamp.min
     for E, s, hv in signals:
         if E < LO or not (start <= E.hour * 60 + E.minute < cut) or E < busy or E not in O1.index:
@@ -74,13 +78,18 @@ def simulate(sym, d, c3, signals, start, cut, tf=3, hold=HOLD):
             T = close3[q]
             if T >= due:
                 break
-            if s * (C3[q] - stop) <= 0:
+            if not touch and s * (C3[q] - stop) <= 0:
                 ex, why = T, "stop"
                 break
             if trend[q] != s:
                 ex, why = T, "flip"
                 break
             q += 1
+        if touch:
+            i0, i1 = O1.index.searchsorted(E), O1.index.searchsorted(ex)
+            hit = np.flatnonzero(s * (X1[s][i0:i1] - stop) <= 0)
+            if len(hit):
+                ex, why = O1.index[i0 + hit[0]] + ONE, "stop (touch)"
         if ex not in O1.index:
             ex = O1.index[O1.index.searchsorted(ex) - 1]
         out.append(dict(sym=sym, day=day, side=s, high_vol=hv, entry_time=E, exit_time=ex,

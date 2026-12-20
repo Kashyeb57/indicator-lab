@@ -15,6 +15,8 @@ hour, 4H from 8:00 / 12:00 New York); the site's zones also use pre/post-market 
   + vol above avg (Joyeb, same day): also require the 5m signal candle's volume above the mean of the 20 five-minute
           candles before it (the flag of research/bot_5m_twin.py), on each of the three
 MU options: 1 contract on real Alpaca prints, market = the lab's half spread each side; stock: 1 share, SPY and MU.
+Stop (Joyeb, same day): "close" = the bot's rule, out when a 5m candle CLOSES past the stop; "touch" = out at the next
+minute's open once any 1m low (long) / high (short) reaches it. Every version is run both ways.
 Usage: python research/bot_5m_sd.py  -> research/bot_5m_sd.txt
 """
 from __future__ import annotations
@@ -142,11 +144,11 @@ def main():
     for sym in ("MU", "SPY"):
         d = BF.load(sym, "2023-11-01")
         c5 = TfCtx(d, 5)
-        for name, sig in filtered(sym, d, c5).items():
+        for (name, sig), stop in ((x, m) for x in filtered(sym, d, c5).items() for m in ("close", "touch")):
             for label, cut in (("stock", T.CUT["stock"]), ("options", T.CUT["options"])):
                 if label == "options" and sym != "MU":
                     continue
-                tr = T.simulate(sym, d, c5, sig, 570, cut, 5, None)
+                tr = T.simulate(sym, d, c5, sig, 570, cut, 5, None, touch=stop == "touch")
                 if label == "stock":
                     pnl = tr.side * (tr.exit - tr.entry)
                     tr = tr.assign(market=pnl)
@@ -154,11 +156,11 @@ def main():
                     pr = [T.price(client, r, cache, tp=False) for r in tr.to_dict("records")]
                     tr = tr[[p is not None for p in pr]].assign(market=[p["market"] for p in pr if p])
                 old, new = tr[tr.day < "2026"]["market"], tr[tr.day >= "2026"]["market"]
-                row = {"test": name, "sym": sym, "signals": len(sig), **BF.summary(tr, "market"),
+                row = {"test": name, "stop": stop, "sym": sym, "signals": len(sig), **BF.summary(tr, "market"),
                        "avg 2024-25": f"{old.mean():+.2f}", "avg 2026": f"{new.mean():+.2f}",
                        "$ 2024/25/26": " ".join(f"{tr[tr.day.dt.year == y]['market'].sum():+,.0f}" for y in (2024, 2025, 2026))}
                 (opt if label == "options" else stock).append(row)
-            print(sym, name, len(sig), "signals | api calls", client.calls, flush=True)
+            print(sym, name, stop, len(sig), "signals | api calls", client.calls, flush=True)
     pd.set_option("display.width", 250)
     print(f"\n== MU options, 1 contract, no take profit, real prints {T.LO:%Y-%m-%d} -> {T.TODAY:%Y-%m-%d} "
           "(market = modelled half spread each side) ==")

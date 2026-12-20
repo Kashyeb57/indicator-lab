@@ -1,36 +1,66 @@
-MU all signals 1222 signals | api calls 0
-MU loose (skip into a zone) 1038 signals | api calls 0
-MU strict (only at a zone) 170 signals | api calls 0
-MU all signals + vol above avg 647 signals | api calls 0
-MU loose + vol above avg 551 signals | api calls 0
-MU strict + vol above avg 80 signals | api calls 0
-SPY all signals 1227 signals | api calls 0
-SPY loose (skip into a zone) 1045 signals | api calls 0
-SPY strict (only at a zone) 166 signals | api calls 0
-SPY all signals + vol above avg 691 signals | api calls 0
-SPY loose + vol above avg 591 signals | api calls 0
-SPY strict + vol above avg 86 signals | api calls 0
+MU all signals close 1222 signals | api calls 0
+MU all signals touch 1222 signals | api calls 0
+MU loose (skip into a zone) close 1038 signals | api calls 0
+MU loose (skip into a zone) touch 1038 signals | api calls 0
+MU strict (only at a zone) close 170 signals | api calls 0
+MU strict (only at a zone) touch 170 signals | api calls 0
+MU all signals + vol above avg close 647 signals | api calls 0
+MU all signals + vol above avg touch 647 signals | api calls 0
+MU loose + vol above avg close 551 signals | api calls 0
+MU loose + vol above avg touch 551 signals | api calls 0
+MU strict + vol above avg close 80 signals | api calls 0
+MU strict + vol above avg touch 80 signals | api calls 0
+SPY all signals close 1227 signals | api calls 0
+SPY all signals touch 1227 signals | api calls 0
+SPY loose (skip into a zone) close 1045 signals | api calls 0
+SPY loose (skip into a zone) touch 1045 signals | api calls 0
+SPY strict (only at a zone) close 166 signals | api calls 0
+SPY strict (only at a zone) touch 166 signals | api calls 0
+SPY all signals + vol above avg close 691 signals | api calls 0
+SPY all signals + vol above avg touch 691 signals | api calls 0
+SPY loose + vol above avg close 591 signals | api calls 0
+SPY loose + vol above avg touch 591 signals | api calls 0
+SPY strict + vol above avg close 86 signals | api calls 0
+SPY strict + vol above avg touch 86 signals | api calls 0
 
 == MU options, 1 contract, no take profit, real prints 2024-02-01 -> 2026-12-19 (market = modelled half spread each side) ==
-                       test sym  signals  trades win% total $ avg $   PF green days worst day avg 2024-25 avg 2026          $ 2024/25/26
-                all signals  MU     1222     950  28% -34,791   -37 0.57    151/553    -3,652      -11.51   -81.06 -2,306 -4,681 -27,805
-   loose (skip into a zone)  MU     1038     799  28% -23,512   -29 0.64    143/503    -1,973      -10.05   -63.26 -1,735 -3,370 -18,408
-    strict (only at a zone)  MU      170     136  28%  -5,974   -44 0.54     29/110    -2,516      -11.18   -86.67      -201 -660 -5,114
-all signals + vol above avg  MU      647     451  28% -15,843   -35 0.65    103/361    -2,003      -16.11   -65.12 -1,270 -3,177 -11,396
-      loose + vol above avg  MU      551     379  29%  -9,457   -25 0.74     93/314    -1,483      -12.86   -44.24    -940 -2,057 -6,459
-     strict + vol above avg  MU       80      56  29%  -3,067   -55 0.46      14/52    -1,431      -17.83  -100.58       -81 -472 -2,514
+                       test  stop sym  signals  trades win% total $ avg $   PF green days worst day avg 2024-25 avg 2026          $ 2024/25/26
+                all signals close  MU     1222     950  28% -34,791   -37 0.57    151/553    -3,652      -11.51   -81.06 -2,306 -4,681 -27,805
+                all signals touch  MU     1222     950  24% -33,350   -35 0.55    130/554    -2,830      -12.80   -74.57 -2,784 -4,989 -25,578
+   loose (skip into a zone) close  MU     1038     799  28% -23,512   -29 0.64    143/503    -1,973      -10.05   -63.26 -1,735 -3,370 -18,408
+   loose (skip into a zone) touch  MU     1038     797  25% -22,794   -29 0.61    124/502    -1,849      -11.47   -58.39 -2,138 -3,666 -16,991
+    strict (only at a zone) close  MU      170     136  28%  -5,974   -44 0.54     29/110    -2,516      -11.18   -86.67      -201 -660 -5,114
+    strict (only at a zone) touch  MU      170     135  28%  -4,160   -31 0.63     29/109    -1,989       -7.42   -60.94      -152 -412 -3,596
+all signals + vol above avg close  MU      647     451  28% -15,843   -35 0.65    103/361    -2,003      -16.11   -65.12 -1,270 -3,177 -11,396
+all signals + vol above avg touch  MU      647     451  23% -13,579   -30 0.65     81/361    -1,655      -16.97   -50.84  -1,570 -3,112 -8,897
+      loose + vol above avg close  MU      551     379  29%  -9,457   -25 0.74     93/314    -1,483      -12.86   -44.24    -940 -2,057 -6,459
+      loose + vol above avg touch  MU      551     378  25%  -7,446   -20 0.76     77/312    -1,655      -13.64   -29.32  -1,200 -1,965 -4,280
+     strict + vol above avg close  MU       80      56  29%  -3,067   -55 0.46      14/52    -1,431      -17.83  -100.58       -81 -472 -2,514
+     strict + vol above avg touch  MU       80      55  29%  -1,530   -28 0.63      14/51      -904       -9.89   -49.32       -19 -278 -1,233
 
 == Stock, 1 share ($ a share) ==
-                       test sym  signals  trades win% total $ avg $   PF green days worst day avg 2024-25 avg 2026 $ 2024/25/26
-                all signals  MU     1222    1168  39%    -201    -0 0.85    250/591       -50       -0.00    -0.52   -4 +2 -198
-   loose (skip into a zone)  MU     1038     991  39%     -77    -0 0.93    229/551       -36       +0.01    -0.25    +4 +3 -83
-    strict (only at a zone)  MU      170     162  39%     -35    -0 0.84     52/128       -32       -0.03    -0.49    +1 -4 -32
-all signals + vol above avg  MU      647     595  38%     -52    -0 0.94    171/424       -36       -0.04    -0.18    -8 -7 -37
-      loose + vol above avg  MU      551     506  38%     +28    +0 1.04    151/379       -35       -0.00    +0.16    -4 +3 +28
-     strict + vol above avg  MU       80      73  42%      -9    -0 0.91      28/65       -20       -0.06    -0.20     +0 -3 -6
-                all signals SPY     1227    1156  36%     -58    -0 0.90    231/601        -8       -0.08    +0.01   -18 -45 +5
-   loose (skip into a zone) SPY     1045     983  35%     -33    -0 0.93    219/562        -5       -0.05    +0.01   -17 -19 +3
-    strict (only at a zone) SPY      166     158  34%     -20    -0 0.76     43/121        -5       -0.02    -0.28    -5 +3 -17
-all signals + vol above avg SPY      691     622  36%     -25    -0 0.91    151/427        -6       -0.07    +0.02   -18 -11 +4
-      loose + vol above avg SPY      591     531  35%     -12    -0 0.95    139/386        -6       -0.02    -0.02    -12 +4 -3
-     strict + vol above avg SPY       86      78  26%     -33    -0 0.25      18/67        -4       -0.27    -0.74   -10 -4 -18
+                       test  stop sym  signals  trades win% total $ avg $   PF green days worst day avg 2024-25 avg 2026 $ 2024/25/26
+                all signals close  MU     1222    1168  39%    -201    -0 0.85    250/591       -50       -0.00    -0.52   -4 +2 -198
+                all signals touch  MU     1222    1168  35%    -117    -0 0.90    226/591       -36       -0.03    -0.24  -14 -12 -92
+   loose (skip into a zone) close  MU     1038     991  39%     -77    -0 0.93    229/551       -36       +0.01    -0.25    +4 +3 -83
+   loose (skip into a zone) touch  MU     1038     991  35%     -12    -0 0.99    209/551       -30       -0.02    +0.01     -5 -9 +2
+    strict (only at a zone) close  MU      170     162  39%     -35    -0 0.84     52/128       -32       -0.03    -0.49    +1 -4 -32
+    strict (only at a zone) touch  MU      170     162  38%     +11    +0 1.06     52/128       -26       +0.01    +0.15    +2 -1 +10
+all signals + vol above avg close  MU      647     595  38%     -52    -0 0.94    171/424       -36       -0.04    -0.18    -8 -7 -37
+all signals + vol above avg touch  MU      647     595  33%     +42    +0 1.07    151/424       -31       -0.08    +0.35  -16 -15 +73
+      loose + vol above avg close  MU      551     506  38%     +28    +0 1.04    151/379       -35       -0.00    +0.16    -4 +3 +28
+      loose + vol above avg touch  MU      551     506  33%    +117    +0 1.23    137/379       -18       -0.04    +0.74  -10 -3 +131
+     strict + vol above avg close  MU       80      73  42%      -9    -0 0.91      28/65       -20       -0.06    -0.20     +0 -3 -6
+     strict + vol above avg touch  MU       80      73  41%     +20    +0 1.31      27/65       -14       -0.02    +0.70    +1 -2 +21
+                all signals close SPY     1227    1156  36%     -58    -0 0.90    231/601        -8       -0.08    +0.01   -18 -45 +5
+                all signals touch SPY     1227    1156  32%     -51    -0 0.90    208/601        -5       -0.06    -0.01    -7 -38 -6
+   loose (skip into a zone) close SPY     1045     983  35%     -33    -0 0.93    219/562        -5       -0.05    +0.01   -17 -19 +3
+   loose (skip into a zone) touch SPY     1045     983  32%     -26    -0 0.94    200/562        -4       -0.04    +0.01   -10 -18 +3
+    strict (only at a zone) close SPY      166     158  34%     -20    -0 0.76     43/121        -5       -0.02    -0.28    -5 +3 -17
+    strict (only at a zone) touch SPY      166     158  30%     -12    -0 0.84     38/121        -3       +0.01    -0.20    -4 +5 -13
+all signals + vol above avg close SPY      691     622  36%     -25    -0 0.91    151/427        -6       -0.07    +0.02   -18 -11 +4
+all signals + vol above avg touch SPY      691     622  31%     -36    -0 0.86    130/427        -4       -0.09    -0.01   -12 -22 -2
+      loose + vol above avg close SPY      591     531  35%     -12    -0 0.95    139/386        -6       -0.02    -0.02    -12 +4 -3
+      loose + vol above avg touch SPY      591     531  31%     -16    -0 0.92    122/386        -4       -0.05    +0.00     -8 -8 +1
+     strict + vol above avg close SPY       86      78  26%     -33    -0 0.25      18/67        -4       -0.27    -0.74   -10 -4 -18
+     strict + vol above avg touch SPY       86      78  21%     -31    -0 0.23      14/67        -3       -0.23    -0.75    -9 -4 -19
