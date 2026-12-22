@@ -15,6 +15,7 @@ END = pd.Timestamp("2026-12-14 10:30")                                    # 5m s
 
 class FakeApi:
     dry = False
+    close = "2026-12-14T16:00:00-05:00"
 
     def __init__(self, positions=(), orders=(), fills=()):
         self.positions, self.orders, self.fills = list(positions), list(orders), list(fills)
@@ -22,7 +23,7 @@ class FakeApi:
 
     def get(self, path, **p):
         if path == "/clock":
-            return {"is_open": True}
+            return {"is_open": True, "next_close": self.close}
         if path == "/account":
             return {"equity": "100000", "last_equity": "100000", "cash": "100000", "options_buying_power": "100000"}
         if path == "/positions":
@@ -197,6 +198,25 @@ def test_sleeve_hours(monkeypatch, end, stock, opt):
     now = (e + pd.Timedelta(seconds=10)).tz_localize(bot.NY).to_pydatetime()
     bot.cycle(api, FakeSite({"stock": True, "mu_opt": True}), {}, now, bars=bars_at())
     assert [o["symbol"] for o in api.posts] == ["MU"] * stock + ["MU261214C00705000"] * opt
+
+
+@pytest.mark.parametrize("end, stock, opt", [("12:15", True, True), ("12:20", True, False), ("12:55", False, False)])
+def test_half_day_cutoffs_move_with_the_close(monkeypatch, end, stock, opt):
+    """Dec 24 2026 closes 13:00 New York (12:00 CT): options out by 12:20, stock by 12:55, and no entry after that."""
+    e = pd.Timestamp(f"2026-12-24 {end}")
+    monkeypatch.setattr(bot, "last_signal", lambda sym, d1, now_ny: (1, 0.5, e) if sym == "MU" else None)
+    api, site, state = FakeApi(), FakeSite({"stock": True, "mu_opt": True}), {}
+    api.close = "2026-12-24T13:00:00-05:00"
+    at = lambda t: (t + pd.Timedelta(seconds=10)).tz_localize(bot.NY).to_pydatetime()
+    bot.cycle(api, site, state, at(e), bars=bars_at())
+    due = {k: t["due"] for k, t in state["trades"].items()}
+    assert due == {**({"stock:MU": "2026-12-24T12:55:00-05:00"} if stock else {}),
+                   **({"mu_opt:MU": "2026-12-24T12:20:00-05:00"} if opt else {})}
+    api.positions = [{"symbol": t["asset"], "qty": "1", "avg_entry_price": "1", "current_price": "1", "unrealized_pl": "0"}
+                     for t in state["trades"].values()]
+    monkeypatch.setattr(bot, "last_signal", lambda *a: None)
+    bot.cycle(api, site, state, at(pd.Timestamp("2026-12-24 12:55")), bars=bars_at())
+    assert state["trades"] == {} and len(api.deletes) == stock + opt       # everything closed before 13:00
 
 
 def test_spy_options_are_gone(long_signal):

@@ -9,7 +9,8 @@ against the trade (the chart's grey FLAT circle or an opposite triangle), or the
 30 minutes went on 2026-12-19, Joyeb: "when trend is on my side, why should I get out"). Take profit off for now
 (Joyeb 2026-12-19; it was the position up $300 a contract on MU options, checked every run).
 Hours, by the signal candle's close: stock and options from 8:30 CT, stock to 2:55 CT, options to 2:20 CT; the end of
-each window is also that sleeve's cutoff (all its trades closed by then).
+each window is also that sleeve's cutoff (all its trades closed by then). On a half day both cutoffs move earlier with
+the close: a 12:00 CT close means stock 11:55, options 11:20 CT (Joyeb, 2026-12-22).
 Bars: Alpaca IEX 1-min, last 10 days (gives the same signals as long history, checked Oct-Dec 2026).
 
 Sleeves, each switched on/off by the owner on the website (all OFF until he switches them on):
@@ -315,6 +316,8 @@ def cycle(api, site, state, now, bars=None):
     open_orders = api.get("/orders", status="open", limit=500)
 
     if clock.get("is_open"):
+        close = pd.Timestamp(clock["next_close"]).tz_convert(NY)     # today's close while the market is open
+        early = 16 * 60 - (close.hour * 60 + close.minute)            # half day: minutes before the usual close
         bars = bars if bars is not None else fetch_bars(api, now)
         signals = {}
         for sym in SYMBOLS:
@@ -395,15 +398,17 @@ def cycle(api, site, state, now, bars=None):
                 cid = f"pb-{sleeve}-{sym}-{int(end.tz_localize(NY).timestamp())}"
                 end_min = end.hour * 60 + end.minute
                 start, cut = (STOCK_FROM, STOCK_CUT) if sleeve == "stock" else (OPT_FROM, OPT_CUT)
+                cut -= early
                 if not start <= end_min < cut:
                     continue
+                due = now_ny.normalize() + pd.Timedelta(minutes=cut)
                 try:
                     if sleeve == "stock":
                         qty = STOCK_QTY
                         stop = round(px - side * a, 2)
                         body = {"symbol": sym, "qty": str(qty), "side": "buy" if side > 0 else "sell", "type": "market",
                                 "time_in_force": "day", "client_order_id": cid}
-                        asset, due = sym, now_ny.normalize() + pd.Timedelta(minutes=STOCK_CUT)
+                        asset = sym
                     else:
                         asset = pick_contract(api, sym, side > 0, px, now_ny.date())
                         if not asset:
@@ -412,7 +417,6 @@ def cycle(api, site, state, now, bars=None):
                         qty, stop = OPT_QTY, round(px - side * a, 4)
                         body = {"symbol": asset, "qty": str(qty), "side": "buy", "type": "market",
                                 "time_in_force": "day", "client_order_id": cid}
-                        due = now_ny.normalize() + pd.Timedelta(minutes=OPT_CUT)
                     g = gamma_musd(site, sym, px, now_ny)
                     order = api.post("/orders", body)
                     trades[key] = {"asset": asset, "side": side, "qty": qty, "stop": stop, "atr": round(a, 4),

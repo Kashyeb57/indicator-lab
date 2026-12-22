@@ -1018,3 +1018,13 @@ He chose: the separate untouched $100k Alpaca paper account (this repo's .env ke
 - Runs on the Azure VM (cron, every minute in market hours). Reports to joyebkashyeb.com.np/_m/bot; the Terminal "Paper bot" tile
   shows account, sleeves, open and closed trades, gamma at entry, and the activity log.
 - Exception to the per-order confirmation rule recorded in AGENTS.md (Joyeb's yes, 2026-12-13). Tests use fakes; no real orders in dev.
+
+## 2026-12-21 Shi: a second paper bot, built and dropped the next day
+MU calls only, when the 5m BUY triangle had MU ahead of SPY since the open and the next 1-minute candle green. Backtest +$2,731
+on 119 trades, Feb 2024 to Dec 18 2026 (2024 -$417, 2025 -$804, 2026 +$3,952, t 0.6), picked after seeing several variants.
+Never traded. Joyeb, 2026-12-22: "one bot is good", so there is one paper bot (paperbot/). Don't rebuild it.
+
+## 2026-12-22 Paper bot: half days
+Both cutoffs now move earlier with the day's close, read from Alpaca's clock: a 12:00 CT close (next one Dec 24 2026) means
+stock out by 11:55 and options out by 11:20 CT, and no entry after that. Normal days are unchanged (2:55 and 2:20 CT).
+Before this a trade still open at an early close would have been held until the next session.
